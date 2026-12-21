@@ -1639,6 +1639,7 @@ function renderStats(){
 function syncStatusBoxHTML(){
   const s = syncVisual();
   const connected = cfg.sync.enabled && hasSyncCreds(cfg.sync);
+  if(!connected && s.title === '仅本机保存') s.detail = '填好下方信息后点击「连接并同步」';
   return `<div class="sync-status ${s.dot === 'err' ? 'err' : ''}">
       <span class="sync-dot ${s.dot}" style="flex:none"></span>
       <div style="min-width:0"><b>${esc(s.title)}</b><small>${esc(s.detail)}</small></div>
