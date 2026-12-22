@@ -246,7 +246,10 @@ a{color:inherit}
 .fb-exp{font-size:13.5px;line-height:1.75;color:var(--ink-2);margin-top:7px}
 .fb-src{font-size:11.5px;color:var(--faint);margin-top:8px}
 .fb-point{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:11px;padding-top:10px;border-top:1px dashed #d8cfbf;font-size:12.5px;color:var(--muted)}
-.q-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.q-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}
+.q-next-hint{margin-right:auto;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.q-next-hint kbd{font:inherit;font-weight:700;line-height:1.2;padding:1px 6px;border:1px solid #d8cfbf;border-bottom-width:2px;border-radius:5px;background:#fff;color:var(--ink-2)}
+.q-next-hint .hint-mobile{display:none}
 .summary{max-width:760px;margin:0 auto;padding:28px;text-align:center}
 .summary .sum-score{font-family:var(--serif);font-size:54px;line-height:1.1;color:var(--brand);font-weight:700}
 .summary .sum-label{font-size:13px;color:var(--muted);margin-top:4px}
@@ -449,6 +452,8 @@ a{color:inherit}
   .q-card{padding:18px 15px;border-radius:17px}
   .q-stem{font-size:17.5px}
   .q-option{padding:11px 12px;font-size:14px}
+  .q-next-hint .hint-desktop{display:none}
+  .q-next-hint .hint-mobile{display:inline}
   .quiz-top{gap:9px;margin-bottom:12px}
   .quiz-progress-text{font-size:11.5px}
   .filters{padding:13px}
@@ -1481,6 +1486,8 @@ function renderQuizSession(){
   const itemCorrect = answered && item.order[quiz.chosen] === q.answer;
   const ansLetter = letters[item.ansPos];
   const fav = isQFav(q.id);
+  const isLast = quiz.idx + 1 >= quiz.queue.length;
+  const nextLabel = isLast ? '查看本组结果' : '下一题';
   const pct = Math.round(((quiz.idx + (answered ? 1 : 0)) / quiz.queue.length) * 100);
   const feedback = answered ? `<div class="feedback ${itemCorrect?'ok':'bad'}">
       <div class="fb-title">${itemCorrect ? icon('checkCircle',18) + ' 回答正确' : icon('x',18) + ' 回答错误，已收入错题本'}</div>
@@ -1507,7 +1514,7 @@ function renderQuizSession(){
       <h2 class="q-stem">${esc(q.stem)}</h2>
       <div class="q-options">${opts}</div>
       ${feedback}
-      ${answered ? `<div class="q-actions"><button type="button" class="btn primary" data-action="quiz-next">${quiz.idx + 1 >= quiz.queue.length ? '查看本组结果' : '下一题'} ${icon('arrowRight',16)}</button></div>` : ''}
+      ${answered ? `<div class="q-actions"><span class="q-next-hint"><span class="hint-desktop">按 <kbd>空格键</kbd> ${isLast ? '查看结果' : '进入下一题'}</span><span class="hint-mobile">${isLast ? '左滑屏幕查看结果' : '左滑屏幕进入下一题'}</span></span><button type="button" class="btn primary" data-action="quiz-next">${nextLabel} ${icon('arrowRight',16)}</button></div>` : ''}
     </div>
   </div>`;
 }
@@ -1953,6 +1960,11 @@ function endQuiz(){
   render();
   if(answered) toast(`已结束本次练习，已答 ${answered} 题已保存`, 'success');
 }
+function canAdvanceQuiz(){
+  return ui.view === 'quiz' && quiz.active && quiz.answered && !ui.modal && !recite.active
+    && !!document.querySelector('.q-card .feedback')
+    && !!document.querySelector('.q-card [data-action="quiz-next"]');
+}
 
 /* ---------- events ---------- */
 function handleAction(act, el, ev){
@@ -2123,10 +2135,36 @@ document.addEventListener('keydown', e => {
     return;
   }
   if(e.key === 'Escape' && ui.modal){ e.preventDefault(); ui.modal = null; render(); return; }
+  if((e.key === ' ' || e.code === 'Space') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing){
+    const t = e.target || {};
+    const tag = (t.tagName || '').toLowerCase();
+    if(!['input','textarea','select'].includes(tag) && !t.isContentEditable && !ui.modal && canAdvanceQuiz()){
+      e.preventDefault();
+      if(!e.repeat) nextQuestion();
+      return;
+    }
+  }
   if((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.matches('.point-card[role="button"]')){
     e.preventDefault(); document.activeElement.click();
   }
 });
+let quizSwipeStart = null;
+document.addEventListener('touchstart', e => {
+  if(e.touches.length !== 1 || !canAdvanceQuiz()){ quizSwipeStart = null; return; }
+  const t = e.touches[0];
+  quizSwipeStart = { x:t.clientX, y:t.clientY, t:Date.now() };
+}, { passive:true });
+document.addEventListener('touchend', e => {
+  if(!quizSwipeStart) return;
+  const s = quizSwipeStart; quizSwipeStart = null;
+  if(e.changedTouches.length !== 1 || !canAdvanceQuiz()) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - s.x, dy = t.clientY - s.y;
+  if(dx <= -60 && Math.abs(dx) >= Math.abs(dy) * 1.4 && Math.abs(dy) <= 90 && Date.now() - s.t <= 900){
+    nextQuestion();
+  }
+}, { passive:true });
+document.addEventListener('touchcancel', () => { quizSwipeStart = null; }, { passive:true });
 
 /* ---------- init ---------- */
 function init(){
