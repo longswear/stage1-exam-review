@@ -1,5 +1,5 @@
 {
-  "version": "4.0.0",
+  "version": "5.0.0",
   "subjects": [
     {
       "name": "解剖学",
@@ -21,9 +21,9 @@
     },
     {
       "name": "生物化学",
-      "points": 58,
-      "questions": 126,
-      "a1": 110,
+      "points": 57,
+      "questions": 124,
+      "a1": 108,
       "a2": 16,
       "mnemonics": 22,
       "textbook": "人卫版《生物化学与分子生物学》第10版"
@@ -39,11 +39,11 @@
     },
     {
       "name": "免疫学",
-      "points": 56,
-      "questions": 121,
-      "a1": 105,
+      "points": 55,
+      "questions": 119,
+      "a1": 103,
       "a2": 16,
-      "mnemonics": 18,
+      "mnemonics": 17,
       "textbook": "人卫版《医学免疫学》第8版"
     },
     {
@@ -74,12 +74,12 @@
       "textbook": "人卫版《病理生理学》第10版"
     }
   ],
-  "totalPoints": 454,
-  "totalQuestions": 987,
-  "a1": 859,
+  "totalPoints": 452,
+  "totalQuestions": 983,
+  "a1": 855,
   "a2": 128,
   "a2Share": 13.0,
-  "mnemonics": 157,
-  "optionCueUniqueLong": 367,
+  "mnemonics": 156,
+  "optionCueUniqueLong": 368,
   "optionCueGap6": 0
 }
