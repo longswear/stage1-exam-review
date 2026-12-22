@@ -220,6 +220,9 @@ a{color:inherit}
 .progress{height:6px;border-radius:99px;background:#e8e1d3;overflow:hidden}
 .progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand-2),var(--accent));transition:width .25s}
 .q-card{padding:24px 26px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.q-card.q-enter{animation:qCardIn .28s cubic-bezier(.22,.8,.3,1) both}
+@keyframes qCardIn{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:none}}
+@keyframes qReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 .q-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:12px}
 .q-stem{font-family:var(--serif);font-size:20px;line-height:1.65;font-weight:700}
 .q-options{display:flex;flex-direction:column;gap:9px;margin-top:18px}
@@ -236,7 +239,7 @@ a{color:inherit}
 .q-option.wrong .letter{background:#c14e3f;color:#fff}
 .q-option.dim{opacity:.55}
 .q-option:disabled{cursor:default}
-.feedback{margin-top:16px;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2)}
+.feedback{margin-top:16px;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);animation:qReveal .22s cubic-bezier(.22,.8,.3,1) both}
 .feedback.ok{background:var(--ok-bg);border-color:#c7e0d2}
 .feedback.bad{background:var(--bad-bg);border-color:#efc9c1}
 .fb-title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
@@ -246,11 +249,11 @@ a{color:inherit}
 .fb-exp{font-size:13.5px;line-height:1.75;color:var(--ink-2);margin-top:7px}
 .fb-src{font-size:11.5px;color:var(--faint);margin-top:8px}
 .fb-point{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:11px;padding-top:10px;border-top:1px dashed #d8cfbf;font-size:12.5px;color:var(--muted)}
-.q-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}
+.q-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap;animation:qReveal .22s cubic-bezier(.22,.8,.3,1) both}
 .q-next-hint{margin-right:auto;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
 .q-next-hint kbd{font:inherit;font-weight:700;line-height:1.2;padding:1px 6px;border:1px solid #d8cfbf;border-bottom-width:2px;border-radius:5px;background:#fff;color:var(--ink-2)}
 .q-next-hint .hint-mobile{display:none}
-.summary{max-width:760px;margin:0 auto;padding:28px;text-align:center}
+.summary{max-width:760px;margin:0 auto;padding:28px;text-align:center;animation:qCardIn .28s cubic-bezier(.22,.8,.3,1) both}
 .summary .sum-score{font-family:var(--serif);font-size:54px;line-height:1.1;color:var(--brand);font-weight:700}
 .summary .sum-label{font-size:13px;color:var(--muted);margin-top:4px}
 .sum-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
@@ -706,7 +709,7 @@ let ui = {
   fav:{ tab:'points', subject:'all' },
   pendingImport:null
 };
-let quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, correctCount:0, answeredCount:0, wrongIds:[], startTs:0 };
+let quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
 let recite = { active:false, ids:[], idx:0, revealed:false, title:'考点背诵', stats:{1:0,2:0,3:0,4:0} };
 const syncRuntime = { syncing:false, pushTimer:null };
 let dialogReturnFocus = null;
@@ -1398,7 +1401,7 @@ function beginQuiz(pool, config){
   if(!pool.length){ toast('这个范围内暂时没有题目，换个范围试试', 'warn'); return; }
   const items = pool.map(q => { const order = shuffle([0,1,2,3,4]); return { id:q.id, order, ansPos:order.indexOf(q.answer) }; });
   quiz = { active:true, finished:false, config:{ ...config }, queue:config.shuffle === false ? items : shuffle(items),
-    idx:0, chosen:-1, answered:false, correctCount:0, answeredCount:0, wrongIds:[], startTs:Date.now() };
+    idx:0, chosen:-1, answered:false, correctCount:0, answeredCount:0, wrongIds:[], startTs:Date.now(), animateNext:true };
   if(ui.view !== 'quiz'){ location.hash = 'quiz'; } else render();
   window.scrollTo(0,0);
 }
@@ -1505,7 +1508,7 @@ function renderQuizSession(){
       </div>
       <button type="button" class="icon-btn star-btn ${fav?'on':''}" data-action="quiz-toggle-fav" data-id="${q.id}" title="${fav?'取消收藏本题':'收藏本题'}">${icon('star',19)}</button>
     </div>
-    <div class="q-card">
+    <div class="q-card${quiz.animateNext ? ' q-enter' : ''}">
       <div class="q-meta">
         <span class="badge type-${q.type}">${q.type === 'A2' ? 'A2 病例题' : 'A1 单选题'}</span>
         <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
@@ -1776,6 +1779,7 @@ function renderView(){
   else if(ui.view === 'stats') html = renderStats();
   else if(ui.view === 'settings') html = renderSettings();
   root.innerHTML = html;
+  if(quiz.animateNext) quiz.animateNext = false;
 }
 
 /* ---------- render: modal ---------- */
@@ -1951,7 +1955,7 @@ function nextQuestion(){
     render(); window.scrollTo({ top:0, behavior:'smooth' });
     return;
   }
-  quiz.idx += 1; quiz.answered = false; quiz.chosen = -1;
+  quiz.idx += 1; quiz.answered = false; quiz.chosen = -1; quiz.animateNext = true;
   renderView(); window.scrollTo({ top:0, behavior:'smooth' });
 }
 function endQuiz(){
