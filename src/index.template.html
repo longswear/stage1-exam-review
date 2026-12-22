@@ -4,8 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f302c">
+<meta name="application-name" content="一阶段考试复习">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="一阶段复习">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="一阶段考试复习：执业医师基础医学 8 科，依据人卫版教材章节体系精选高频与常考考点，配 A1/A2 原创练习题，支持手机与电脑端到端加密同步。">
 <title>一阶段考试复习 · 基础医学</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f302c'/%3E%3Cpath d='M20 16h24v6H20zM16 22h32v28a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V22z' fill='%23f4f1e8'/%3E%3Cpath d='M30 28h4v6h6v4h-6v6h-4v-6h-6v-4h6z' fill='%23d98a2b'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -488,6 +496,9 @@ a{color:inherit}
   .stat-row{grid-template-columns:1fr 1fr}
   .sub-table{font-size:11.5px}
   .sub-table th,.sub-table td{padding:7px 4px}
+}
+@media (max-width:960px) and (display-mode:standalone){
+  .mobile-top{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 }
 @media (max-width:380px){
   .hero h1{font-size:27px}
@@ -1761,6 +1772,7 @@ function renderSettings(){
           <div><b>学习方式：</b>不设每日计划、倒计时或打卡任务。按当天状态随时开始、随时退出；考点自评和每道题答案都会即时保存。</div>
           <div><b>掌握度：</b>不会 → 模糊 → 熟悉 → 掌握，四档由你自己判断；统计里「已背」包含四档，「掌握」只计最高档。</div>
           <div><b>数据位置：</b>本机进度保存在浏览器 localStorage（键名 <span class="code-pill">stage1_review_state_v1</span>）；清除浏览器数据会丢失本机进度，建议定期导出备份或开启云同步。</div>
+          <div><b>安装到桌面（PWA）：</b>iPhone 用 Safari 打开后点「分享 → 添加到主屏幕」；Android 用 Chrome 或 Edge 打开后点菜单「安装应用 / 添加到主屏幕」。桌面图标与网页版共用同一套云端同步；若首次打开显示无进度，到本页填写相同的四项同步信息并点「连接并同步」即可合并。</div>
           <div><b>版本：</b>${esc(DB.meta?.version || '1.0.0')} · 单文件离线可用 · 适配手机与电脑。</div>
         </div>
         <div class="disclaimer">${esc(DB.meta?.disclaimer || '内容以人卫版 8 本教材（《医学免疫学》第8版，其余7本第10版）为依据，逐条标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目为原创 A1/A2 练习，不是官方真题，仅供复习参考。')}</div>
@@ -2192,6 +2204,14 @@ function init(){
   window.addEventListener('focus', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync)) doSync('focus', { silent:true }); });
 }
 init();
+/* ---------- PWA: service worker (HTTPS / localhost only) ---------- */
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope:'./', updateViaCache:'none' })
+      .then(reg => { try { reg.update(); } catch(_){} })
+      .catch(err => { console.warn('Service worker registration failed:', err); });
+  });
+}
 </script>
 </body>
 </html>
