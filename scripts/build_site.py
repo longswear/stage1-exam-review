@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "5.3.0"
+VERSION = "5.4.0"
 DATA = ROOT / "data"
 SRC = ROOT / "src" / "index.template.html"
 OUT = ROOT / "index.html"
