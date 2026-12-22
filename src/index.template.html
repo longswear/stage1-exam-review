@@ -1034,16 +1034,24 @@ async function putRemoteSync(sc, envelope, sha){
   if(sha) body.sha = sha;
   try{ return await ghApi('PUT', `${base}/contents/${SYNC_PATH}`, body, sc.token); }
   catch(e){
-    if(e.status === 409 || (e.status === 422 && /sha/i.test(e.apiMessage || ''))){ e.conflict = true; throw e; }
+    const conflictMsg = `${(e && e.apiMessage) || ''} ${(e && e.message) || ''}`;
+    // GitHub Contents API 在写入期间文件被其他设备更新时，可能返回 409，也可能返回 422 + "does not match <sha>"（不一定包含 sha 字样）。
+    if(e && (e.status === 409 || (e.status === 422 && /sha|does not match/i.test(conflictMsg)))){
+      e.conflict = true; throw e;
+    }
     throw syncHttpError(e, sc);
   }
+}
+function syncRetryDelay(attempt){
+  return new Promise(resolve => setTimeout(resolve, 220 + Math.floor(Math.random() * 280) + attempt * 180));
 }
 async function syncWithConfig(sc, localState){
   ensureCrypto();
   if(!hasSyncCreds(sc)) throw syncErr('INVALID', '请完整填写 GitHub 用户名、仓库名、Token 和同步口令。');
   if(String(sc.passphrase).length < 6) throw syncErr('INVALID', '同步口令至少需要 6 位，建议使用只用于本网页的独立口令。');
   let lastConflict = null;
-  for(let attempt=0; attempt<4; attempt++){
+  const maxAttempts = 5;
+  for(let attempt=0; attempt<maxAttempts; attempt++){
     const remote = await fetchRemoteSync(sc);
     let remoteState = null;
     let salt = sc.salt || '';
@@ -1065,11 +1073,15 @@ async function syncWithConfig(sc, localState){
       await putRemoteSync(sc, envelope, remote ? remote.sha : null);
       return { state:merged, salt, pushed:true, hadRemote:!!remote };
     }catch(e){
-      if(e && e.conflict && attempt < 3){ lastConflict = e; continue; }
+      if(e && e.conflict && attempt < maxAttempts - 1){
+        lastConflict = e;
+        await syncRetryDelay(attempt);
+        continue;
+      }
       throw e;
     }
   }
-  throw syncErr('CONFLICT', '云端进度刚刚被其他设备更新，多次合并仍未成功，请稍后重试。');
+  throw syncErr('CONFLICT', '云端进度刚刚被其他设备更新，已自动重试仍未合并成功。请稍后再点一次「立即同步」，你的本地进度不会丢失。');
 }
 function onExternalStateChange(){
   renderSidebar(); renderTopbar();
