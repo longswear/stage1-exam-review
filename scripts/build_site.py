@@ -8,8 +8,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "5.6.0"
+VERSION = "5.7.0"
 DATA = ROOT / "data"
+CHAPTERS = json.loads((DATA / "chapters.json").read_text(encoding="utf-8"))
 SRC = ROOT / "src" / "index.template.html"
 OUT = ROOT / "index.html"
 BUILD = ROOT / "build"
@@ -156,6 +157,43 @@ ID_PREFIX = {
 }
 
 
+def clean_chapter(text):
+    return re.sub(r"[\s\u3000\x00]+", "", text)
+
+
+def build_chapter_map(key):
+    """Stable chapter keys + official display labels + printed page ranges."""
+    prefix = ID_PREFIX[key]
+    ck = "biochemistry" if key == "biochem" else key
+    chapters, by_label = [], {}
+    for idx, ch in enumerate(CHAPTERS[ck]["chapters"], 1):
+        label = f"{ch['num']} {ch['name']}"
+        item = {"key": f"{prefix}-ch{idx:02d}", "label": label, "start": ch["start"], "end": ch["end"]}
+        chapters.append(item)
+        by_label[clean_chapter(label)] = item
+    return chapters, by_label
+
+
+def chapter_for_page(chapters, page):
+    for ch in chapters:
+        if ch["start"] <= page <= ch["end"]:
+            return ch
+    return None
+
+
+def parse_source(source, chapters, label):
+    m = re.match(r"^(人卫版《.+》第(?:10|8)版)·(.+)·p(\d+)$", source)
+    if not m:
+        raise ValueError(f"{label} 来源未标注教材版次/章节/印刷页：{source}")
+    page = int(m.group(3))
+    actual = chapter_for_page(chapters, page)
+    if not actual:
+        raise ValueError(f"{label} 来源页码 p{page} 不在教材任何章节范围内：{source}")
+    if clean_chapter(m.group(2)) != clean_chapter(actual["label"]):
+        raise ValueError(f"{label} 来源章节与页码不符：{source}（p{page} 属于 {actual['label']}）")
+    return actual, page
+
+
 def parse_section(lines, expected_fields, label):
     rows = []
     for lineno, raw in enumerate(lines, 1):
@@ -191,8 +229,10 @@ def parse_subject(path, key, name, textbook):
     p_rows = parse_section(sections["POINTS"], 9, f"{path.name} POINTS")
     q_rows = parse_section(sections["QUESTIONS"], 13, f"{path.name} QUESTIONS")
 
-    points, questions, point_ids = [], [], set()
-    chapters = []
+    chapters, chapter_by_label = build_chapter_map(key)
+    used_labels = set()
+    points, questions, point_ids, question_ids = [], [], set(), set()
+    cross_chapter = []
     prefix = ID_PREFIX[key]
     for row in p_rows:
         pid, chapter, title, level, front, back, keywords, mnemonic, source = row
@@ -204,41 +244,58 @@ def parse_subject(path, key, name, textbook):
         level = int(level)
         if level not in (1, 2, 3):
             raise ValueError(f"考点 {pid} 重要度只能是 1/2/3")
-        if chapter not in chapters:
-            chapters.append(chapter)
+        if clean_chapter(chapter) not in chapter_by_label:
+            raise ValueError(f"考点 {pid} 章节不在规范章节表中：{chapter}")
+        chap = chapter_by_label[clean_chapter(chapter)]
+        src_chap, _ = parse_source(source, chapters, f"考点 {pid}")
+        if chap["key"] != src_chap["key"]:
+            raise ValueError(f"考点 {pid} 章节 {chap['label']} 与来源所在章节 {src_chap['label']} 不一致")
+        used_labels.add(chap["label"])
         points.append({
-            "id": pid, "subject": name, "subjectKey": key, "chapter": chapter,
+            "id": pid, "subject": name, "subjectKey": key, "chapter": chap["label"], "chapterKey": chap["key"],
             "title": title, "level": level, "front": front, "back": back,
             "keywords": [k.strip() for k in re.split(r"[、,，;；]", keywords) if k.strip()],
             "mnemonic": "" if mnemonic == "-" else mnemonic,
             "source": source,
         })
 
-    q_ids = set()
     for row in q_rows:
         qid, chapter, qtype, stem, a, b, c, d, e, answer, explanation, point_id, source = row
         if not re.fullmatch(rf"{prefix}-q\d{{2,3}}", qid):
             raise ValueError(f"题目编号格式错误：{qid}")
-        if qid in q_ids:
+        if qid in question_ids:
             raise ValueError(f"题目编号重复：{qid}")
-        q_ids.add(qid)
+        question_ids.add(qid)
         if qtype not in ("A1", "A2"):
             raise ValueError(f"题目 {qid} 题型只能是 A1/A2")
         if answer not in ("A", "B", "C", "D", "E"):
             raise ValueError(f"题目 {qid} 答案只能是 A-E")
         if point_id not in point_ids:
             raise ValueError(f"题目 {qid} 关联的考点不存在：{point_id}")
-        if chapter not in chapters:
-            chapters.append(chapter)
+        if clean_chapter(chapter) not in chapter_by_label:
+            raise ValueError(f"题目 {qid} 章节不在规范章节表中：{chapter}")
+        chap = chapter_by_label[clean_chapter(chapter)]
+        src_chap, _ = parse_source(source, chapters, f"题目 {qid}")
+        if chap["key"] != src_chap["key"]:
+            raise ValueError(f"题目 {qid} 章节 {chap['label']} 与来源所在章节 {src_chap['label']} 不一致")
+        used_labels.add(chap["label"])
         questions.append({
-            "id": qid, "subject": name, "subjectKey": key, "chapter": chapter,
+            "id": qid, "subject": name, "subjectKey": key, "chapter": chap["label"], "chapterKey": chap["key"],
             "type": qtype, "stem": stem, "options": [a, b, c, d, e],
             "answer": "ABCDE".index(answer), "explanation": explanation,
             "pointId": point_id, "source": source,
         })
+
+    pmap = {p["id"]: p for p in points}
+    for q in questions:
+        if q["chapterKey"] != pmap[q["pointId"]]["chapterKey"]:
+            cross_chapter.append(q["id"])
+
     return {
         "key": key, "name": name, "textbook": textbook, "file": path.name,
-        "chapters": chapters, "points": points, "questions": questions,
+        "chapters": [{"key": c["key"], "label": c["label"]} for c in chapters if c["label"] in used_labels],
+        "points": points, "questions": questions,
+        "crossChapterQuestions": cross_chapter,
     }
 
 
@@ -266,8 +323,6 @@ def main():
             if not re.match(r"^人卫版《.+》第(?:10|8)版·.+·p\d+$", p["source"]):
                 raise ValueError(f"考点 {p['id']} 来源未标注教材版次/章节/印刷页：{p['source']}")
         for q in subj["questions"]:
-            if q["chapter"] != pmap[q["pointId"]]["chapter"]:
-                raise ValueError(f"题目 {q['id']} 章节字段与关联考点 {q['pointId']} 不一致")
             if not re.match(r"^人卫版《.+》第(?:10|8)版·.+·p\d+$", q["source"]):
                 raise ValueError(f"题目 {q['id']} 来源未标注教材版次/章节/印刷页：{q['source']}")
             try:
@@ -306,6 +361,7 @@ def main():
     mnemonic_count = sum(1 for p in all_p if p["mnemonic"])
     if mnemonic_count < 140:
         raise ValueError(f"口诀数量偏少：{mnemonic_count}")
+    cross_chapter_total = sum(len(s["crossChapterQuestions"]) for s in subjects)
 
     content = {
         "meta": {
@@ -351,11 +407,18 @@ def main():
     (BUILD / "verification_report.json").write_text(json.dumps({
         "version": VERSION,
         "checks": ["考点数 50–125/科", "每考点≥2题", "A2≥14/科", "题干全局去重", "选项无重复",
-                   "章节字段与考点一致", "来源含版次/章节/印刷页", "正确项最长线索差距≥6字=0", "口诀≥140条"],
+                   "考点章节与来源章节一致", "题目章节与来源章节一致", "来源章节与教材页码范围一致",
+                   "来源含版次/章节/印刷页", "正确项最长线索差距≥6字=0", "口诀≥140条"],
         "points": len(all_p), "questions": len(all_q), "a1": len(all_q) - a2_total, "a2": a2_total,
         "a2Share": round(a2_total / len(all_q) * 100, 1), "mnemonics": mnemonic_count,
         "optionCueUniqueLong": distinct_long, "optionCueGap6": 0,
         "sourcePages": len(all_p) + len(all_q),
+        "metadata": {
+            "chapterKeySource": "data/chapters.json（按人卫教材目录逐章页码范围校验）",
+            "chapterLabelMismatch": 0, "pointChapterMismatch": 0, "questionChapterMismatch": 0,
+            "crossChapterQuestions": cross_chapter_total,
+            "auditReport": "build/metadata_audit.json",
+        },
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
     template = SRC.read_text(encoding="utf-8")
