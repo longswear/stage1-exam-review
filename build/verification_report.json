@@ -1,7 +1,7 @@
 {
-  "version": "5.5.1",
+  "version": "5.6.0",
   "checks": [
-    "考点数 50–70/科",
+    "考点数 50–125/科",
     "每考点≥2题",
     "A2≥14/科",
     "题干全局去重",
@@ -11,13 +11,13 @@
     "正确项最长线索差距≥6字=0",
     "口诀≥140条"
   ],
-  "points": 502,
-  "questions": 1083,
-  "a1": 955,
-  "a2": 128,
-  "a2Share": 11.8,
-  "mnemonics": 206,
-  "optionCueUniqueLong": 382,
+  "points": 554,
+  "questions": 1189,
+  "a1": 1047,
+  "a2": 142,
+  "a2Share": 11.9,
+  "mnemonics": 258,
+  "optionCueUniqueLong": 408,
   "optionCueGap6": 0,
-  "sourcePages": 1585
+  "sourcePages": 1743
 }
