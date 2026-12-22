@@ -188,7 +188,7 @@ def main():
         "meta": {
             "title": "一阶段考试复习",
             "subtitle": "基础医学 · 8 科 · 教材逐条核对",
-            "version": "5.1.0",
+            "version": "5.2.0",
             "pointCount": len(all_p),
             "questionCount": len(all_q),
             "a2Count": a2_total,
@@ -213,7 +213,7 @@ def main():
     distinct_long = sum(1 for q in all_q if stripped_len(q["options"][q["answer"]]) > max(
         stripped_len(o) for i, o in enumerate(q["options"]) if i != q["answer"]))
     (BUILD / "vocab_report.json").write_text(json.dumps({
-        "version": "5.1.0",
+        "version": "5.2.0",
         "subjects": [{"name": s["name"], "points": len(s["points"]), "questions": len(s["questions"]),
                       "a1": sum(1 for q in s["questions"] if q["type"] == "A1"),
                       "a2": sum(1 for q in s["questions"] if q["type"] == "A2"),
@@ -226,7 +226,7 @@ def main():
         "optionCueGap6": 0,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     (BUILD / "verification_report.json").write_text(json.dumps({
-        "version": "5.1.0",
+        "version": "5.2.0",
         "checks": ["考点数 50–60/科", "每考点≥2题", "A2≥14/科", "题干全局去重", "选项无重复",
                    "章节字段与考点一致", "来源含版次/章节/印刷页", "正确项最长线索差距≥6字=0", "口诀≥140条"],
         "points": len(all_p), "questions": len(all_q), "a1": len(all_q) - a2_total, "a2": a2_total,
