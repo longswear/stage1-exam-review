@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "5.5.1"
+VERSION = "5.6.0"
 DATA = ROOT / "data"
 SRC = ROOT / "src" / "index.template.html"
 OUT = ROOT / "index.html"
@@ -36,7 +36,7 @@ def write_pwa(version, build_hash):
     manifest = {
         "name": "一阶段考试复习",
         "short_name": "一阶段复习",
-        "description": "执业医师一阶段基础医学 8 科：502 个高频与常考考点、1083 道 A1/A2 配套练习，支持手机与电脑加密同步。",
+        "description": "执业医师一阶段基础医学 8 科：554 个高频与常考考点、1189 道 A1/A2 配套练习，支持手机与电脑加密同步。",
         "lang": "zh-CN",
         "dir": "ltr",
         "id": "./",
@@ -250,8 +250,8 @@ def main():
         if not path.exists():
             raise FileNotFoundError(f"缺少数据文件：{path}")
         subj = parse_subject(path, key, name, textbook)
-        if not 50 <= len(subj["points"]) <= 70:
-            raise ValueError(f"{name} 高频考点数应在 50～70 之间，实际 {len(subj['points'])}")
+        if not 50 <= len(subj["points"]) <= 125:
+            raise ValueError(f"{name} 高频考点数应在 50～125 之间，实际 {len(subj['points'])}")
         counts = {}
         pmap = {p["id"]: p for p in subj["points"]}
         for q in subj["questions"]:
@@ -350,7 +350,7 @@ def main():
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     (BUILD / "verification_report.json").write_text(json.dumps({
         "version": VERSION,
-        "checks": ["考点数 50–70/科", "每考点≥2题", "A2≥14/科", "题干全局去重", "选项无重复",
+        "checks": ["考点数 50–125/科", "每考点≥2题", "A2≥14/科", "题干全局去重", "选项无重复",
                    "章节字段与考点一致", "来源含版次/章节/印刷页", "正确项最长线索差距≥6字=0", "口诀≥140条"],
         "points": len(all_p), "questions": len(all_q), "a1": len(all_q) - a2_total, "a2": a2_total,
         "a2Share": round(a2_total / len(all_q) * 100, 1), "mnemonics": mnemonic_count,
