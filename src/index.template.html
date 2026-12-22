@@ -234,6 +234,13 @@ a{color:inherit}
 .q-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:12px}
 .q-stem{font-family:var(--serif);font-size:20px;line-height:1.65;font-weight:700}
 .q-options{display:flex;flex-direction:column;gap:9px;margin-top:18px}
+.q-reveal-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:15px;padding-top:13px;border-top:1px dashed #d8cfbf}
+.q-reveal-tip{font-size:11.5px;line-height:1.55;color:var(--muted)}
+.q-reveal-btns{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:640px){
+  .q-reveal-row{flex-direction:column;align-items:stretch;gap:8px}
+  .q-reveal-btns .btn{flex:1;justify-content:center}
+}
 .q-option{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:13px;border:1.5px solid var(--line);background:#fff;text-align:left;font-size:14.5px;line-height:1.55;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
 .q-option:hover:not(:disabled){border-color:#c7bca9;background:#fdfbf5}
 .q-option:active:not(:disabled){transform:scale(.997)}
@@ -720,7 +727,7 @@ let ui = {
   fav:{ tab:'points', subject:'all' },
   pendingImport:null
 };
-let quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
+let quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
 let recite = { active:false, ids:[], idx:0, revealed:false, title:'考点背诵', stats:{1:0,2:0,3:0,4:0} };
 const syncRuntime = { syncing:false, pushTimer:null };
 let dialogReturnFocus = null;
@@ -1201,7 +1208,7 @@ function go(view){
   else location.hash = view;
 }
 function stopQuizSilently(){
-  quiz.active = false; quiz.queue = []; quiz.idx = 0; quiz.answered = false; quiz.chosen = -1;
+  quiz.active = false; quiz.queue = []; quiz.idx = 0; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = '';
 }
 
 /* ---------- render: shell ---------- */
@@ -1412,7 +1419,7 @@ function beginQuiz(pool, config){
   if(!pool.length){ toast('这个范围内暂时没有题目，换个范围试试', 'warn'); return; }
   const items = pool.map(q => { const order = shuffle([0,1,2,3,4]); return { id:q.id, order, ansPos:order.indexOf(q.answer) }; });
   quiz = { active:true, finished:false, config:{ ...config }, queue:config.shuffle === false ? items : shuffle(items),
-    idx:0, chosen:-1, answered:false, correctCount:0, answeredCount:0, wrongIds:[], startTs:Date.now(), animateNext:true };
+    idx:0, chosen:-1, answered:false, revealMode:'', correctCount:0, answeredCount:0, wrongIds:[], startTs:Date.now(), animateNext:true };
   if(ui.view !== 'quiz'){ location.hash = 'quiz'; } else render();
   window.scrollTo(0,0);
 }
@@ -1497,14 +1504,24 @@ function renderQuizSession(){
     const mark = answered && orig === q.answer ? `<span class="opt-mark">✓</span>` : (answered && i === quiz.chosen ? `<span class="opt-mark wrong">✕</span>` : '');
     return `<button type="button" class="q-option ${cls}" data-action="quiz-option" data-i="${i}" ${answered?'disabled':''}><span class="letter">${letters[i]}</span><span class="q-option-text">${esc(q.options[orig])}</span>${mark}</button>`;
   }).join('');
-  const itemCorrect = answered && item.order[quiz.chosen] === q.answer;
+  const itemCorrect = answered && quiz.chosen >= 0 && item.order[quiz.chosen] === q.answer;
   const ansLetter = letters[item.ansPos];
   const fav = isQFav(q.id);
   const isLast = quiz.idx + 1 >= quiz.queue.length;
   const nextLabel = isLast ? '查看本组结果' : '下一题';
   const pct = Math.round(((quiz.idx + (answered ? 1 : 0)) / quiz.queue.length) * 100);
+  const wrongTitle = quiz.revealMode === 'answer' ? '已查看答案，本题按错误计入错题本'
+    : quiz.revealMode === 'point' ? '已查看知识点，本题按错误计入错题本'
+    : '回答错误，已收入错题本';
+  const revealRow = !answered ? `<div class="q-reveal-row">
+      <span class="q-reveal-tip">查看后本题将自动按错误计入错题本</span>
+      <div class="q-reveal-btns">
+        <button type="button" class="btn small ghost" data-action="quiz-reveal-answer">${icon('eye',15)} 查看答案</button>
+        <button type="button" class="btn small ghost" data-action="quiz-reveal-point" data-id="${q.pointId}">${icon('book',15)} 查看知识点</button>
+      </div>
+    </div>` : '';
   const feedback = answered ? `<div class="feedback ${itemCorrect?'ok':'bad'}">
-      <div class="fb-title">${itemCorrect ? icon('checkCircle',18) + ' 回答正确' : icon('x',18) + ' 回答错误，已收入错题本'}</div>
+      <div class="fb-title">${itemCorrect ? icon('checkCircle',18) + ' 回答正确' : icon('x',18) + ' ' + wrongTitle}</div>
       <div class="fb-answer">正确答案：<b>${ansLetter}．${esc(q.options[q.answer])}</b></div>
       <div class="fb-exp"><b>解析：</b>${esc(q.explanation)}</div>
       <div class="fb-src">来源：${esc(q.source)}</div>
@@ -1527,6 +1544,7 @@ function renderQuizSession(){
       </div>
       <h2 class="q-stem">${esc(q.stem)}</h2>
       <div class="q-options">${opts}</div>
+      ${revealRow}
       ${feedback}
       ${answered ? `<div class="q-actions"><span class="q-next-hint"><span class="hint-desktop">按 <kbd>空格键</kbd> ${isLast ? '查看结果' : '进入下一题'}</span><span class="hint-mobile">${isLast ? '左滑屏幕查看结果' : '左滑屏幕进入下一题'}</span></span><button type="button" class="btn primary" data-action="quiz-next">${nextLabel} ${icon('arrowRight',16)}</button></div>` : ''}
     </div>
@@ -1953,21 +1971,38 @@ function answerCurrent(i){
   const chosenOrig = item.order[i];
   const correct = chosenOrig === q.answer;
   const hadWrong = isWrongQ(q.id);
-  quiz.chosen = i; quiz.answered = true; quiz.answeredCount += 1;
+  quiz.chosen = i; quiz.answered = true; quiz.revealMode = ''; quiz.answeredCount += 1;
   if(correct) quiz.correctCount += 1; else quiz.wrongIds.push(q.id);
   answerQuestion(q.id, correct);
   if(correct && hadWrong) toast('答对了，已自动移出错题本', 'success');
   renderView();
   window.scrollTo({ top:0, behavior:'smooth' });
 }
+function revealCurrent(mode){
+  if(!quiz.active || quiz.answered) return;
+  const item = quiz.queue[quiz.idx]; if(!item) return;
+  const q = QUESTION_BY_ID.get(item.id); if(!q) return;
+  quiz.chosen = -1; quiz.answered = true; quiz.answeredCount += 1;
+  quiz.revealMode = mode === 'point' ? 'point' : 'answer';
+  quiz.wrongIds.push(q.id);
+  answerQuestion(q.id, false);
+  if(mode === 'point' && POINT_BY_ID.has(q.pointId)){
+    openPointModal(q.pointId);
+    dialogReturnFocus = null;
+    dialogReturnSelector = '.q-card [data-action="quiz-next"]';
+  } else {
+    renderView();
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+}
 function nextQuestion(){
   if(!quiz.active || !quiz.answered) return;
   if(quiz.idx + 1 >= quiz.queue.length){
-    quiz.finished = true; quiz.active = false; quiz.answered = false; quiz.chosen = -1;
+    quiz.finished = true; quiz.active = false; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = '';
     render(); window.scrollTo({ top:0, behavior:'smooth' });
     return;
   }
-  quiz.idx += 1; quiz.answered = false; quiz.chosen = -1; quiz.animateNext = true;
+  quiz.idx += 1; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = ''; quiz.animateNext = true;
   renderView(); window.scrollTo({ top:0, behavior:'smooth' });
 }
 function endQuiz(){
@@ -2021,6 +2056,8 @@ function handleAction(act, el, ev){
     case 'quiz-scope': ui.quizSetup.scope = el.dataset.scope || 'all'; renderView(); break;
     case 'quiz-start': startQuiz(ui.quizSetup); break;
     case 'quiz-option': answerCurrent(Number(el.dataset.i)); break;
+    case 'quiz-reveal-answer': revealCurrent('answer'); break;
+    case 'quiz-reveal-point': revealCurrent('point'); break;
     case 'quiz-next': nextQuestion(); break;
     case 'quiz-end': endQuiz(); break;
     case 'quiz-toggle-fav': { toggleQFav(id); render(); break; }
