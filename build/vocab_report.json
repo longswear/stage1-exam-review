@@ -1,40 +1,40 @@
 {
-  "version": "5.4.1",
+  "version": "5.5.0",
   "subjects": [
     {
       "name": "解剖学",
-      "points": 53,
-      "questions": 116,
-      "a1": 99,
+      "points": 61,
+      "questions": 132,
+      "a1": 115,
       "a2": 17,
-      "mnemonics": 32,
+      "mnemonics": 40,
       "textbook": "人卫版《系统解剖学》第10版"
     },
     {
       "name": "生理学",
-      "points": 54,
-      "questions": 122,
-      "a1": 108,
+      "points": 65,
+      "questions": 144,
+      "a1": 130,
       "a2": 14,
-      "mnemonics": 28,
+      "mnemonics": 39,
       "textbook": "人卫版《生理学》第10版"
     },
     {
       "name": "生物化学",
-      "points": 57,
-      "questions": 124,
-      "a1": 108,
+      "points": 67,
+      "questions": 144,
+      "a1": 128,
       "a2": 16,
-      "mnemonics": 22,
+      "mnemonics": 32,
       "textbook": "人卫版《生物化学与分子生物学》第10版"
     },
     {
       "name": "病理学",
-      "points": 57,
-      "questions": 123,
-      "a1": 107,
+      "points": 67,
+      "questions": 143,
+      "a1": 127,
       "a2": 16,
-      "mnemonics": 15,
+      "mnemonics": 25,
       "textbook": "人卫版《病理学》第10版"
     },
     {
@@ -48,20 +48,20 @@
     },
     {
       "name": "微生物学",
-      "points": 56,
-      "questions": 121,
-      "a1": 105,
+      "points": 59,
+      "questions": 127,
+      "a1": 111,
       "a2": 16,
-      "mnemonics": 12,
+      "mnemonics": 15,
       "textbook": "人卫版《医学微生物学》第10版"
     },
     {
       "name": "药理学",
-      "points": 60,
-      "questions": 128,
-      "a1": 112,
+      "points": 68,
+      "questions": 144,
+      "a1": 128,
       "a2": 16,
-      "mnemonics": 11,
+      "mnemonics": 19,
       "textbook": "人卫版《药理学》第10版"
     },
     {
@@ -74,12 +74,12 @@
       "textbook": "人卫版《病理生理学》第10版"
     }
   ],
-  "totalPoints": 452,
-  "totalQuestions": 983,
-  "a1": 855,
+  "totalPoints": 502,
+  "totalQuestions": 1083,
+  "a1": 955,
   "a2": 128,
-  "a2Share": 13.0,
-  "mnemonics": 156,
-  "optionCueUniqueLong": 368,
+  "a2Share": 11.8,
+  "mnemonics": 206,
+  "optionCueUniqueLong": 382,
   "optionCueGap6": 0
 }
