@@ -389,6 +389,10 @@ a{color:inherit}
 .sync-status small{display:block;font-size:12.5px;color:var(--muted);line-height:1.45;word-break:break-word}
 .sync-status.err{border-color:#efc9c1;background:var(--bad-bg)}
 .sync-meta{font-size:12.5px;color:var(--faint);margin-bottom:14px;line-height:1.5}
+.sync-accounts{padding:12px 13px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:12px}
+.sync-accounts-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin-bottom:9px}
+.sync-accounts-head span{font-size:12.5px;color:var(--muted)}
+.sync-account-row{display:flex;gap:8px;flex-wrap:wrap}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .form-grid .full{grid-column:1 / -1}
 .sync-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -600,10 +604,41 @@ const SUBJECT_BY_KEY = new Map(SUBJECTS.map(s => [s.key, s]));
 const TOTAL_POINTS = POINTS.length || 400;
 const TOTAL_QUESTIONS = QUESTIONS.length || 240;
 
+const SYNC_REPO = { owner:'longswear', repo:'stage1-exam-review' };
+const REPO_TOKEN_KEY = 'stage1_review_repo_token_v1';
 const STORAGE_KEY = 'stage1_review_state_v1';
 const CONFIG_KEY = 'stage1_review_config_v1';
+const ACCOUNT_META_KEY = 'stage1_review_active_account_v1';
+const ACCOUNTS = {
+  local: { label:'未登录', path:'' },
+  longswear: { label:'原有账号', path:'sync/progress.enc' }
+};
+for(let i=1; i<=10; i++){ const n = 'stage' + String(i).padStart(2,'0'); ACCOUNTS[n] = { label:'账号 ' + n, path:'sync/accounts/' + n + '.enc' }; }
+const ACCOUNT_NAMES = Object.keys(ACCOUNTS).filter(k => k !== 'local');
+function normalizeAccountName(v){ return String(v ?? '').trim().toLowerCase(); }
+function stateKeyFor(name){ return name === 'longswear' ? STORAGE_KEY : name === 'local' ? 'stage1_review_state_local' : 'stage1_review_state_' + name; }
+function configKeyFor(name){ return name === 'longswear' ? CONFIG_KEY : name === 'local' ? 'stage1_review_config_local' : 'stage1_review_config_' + name; }
+function accountInfo(name){
+  const k = normalizeAccountName(name) || 'local';
+  const meta = ACCOUNTS[k] || { label:'本机', path:'' };
+  return { name:k, label:meta.label, path:meta.path, stateKey:stateKeyFor(k), configKey:configKeyFor(k), known:!!ACCOUNTS[k] && k !== 'local' };
+}
+function loadActiveAccount(){
+  try{
+    const v = normalizeAccountName(localStorage.getItem(ACCOUNT_META_KEY));
+    if(ACCOUNTS[v]) return v;
+    if(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(CONFIG_KEY)) return 'longswear';
+  }catch(_){}
+  return 'longswear';
+}
 const SYNC_BRANCH = 'sync-data';
 const SYNC_PATH = 'sync/progress.enc';
+function syncPath(sc){ return accountInfo(sc && sc.account).path; }
+function loadRepoToken(){ try{ return localStorage.getItem(REPO_TOKEN_KEY) || ''; }catch(_){ return ''; } }
+function saveRepoToken(t){ try{ if(t) localStorage.setItem(REPO_TOKEN_KEY, t); }catch(_){} }
+function syncTarget(sc){
+  return { ...(sc || {}), account: normalizeAccountName(sc && sc.account), owner: SYNC_REPO.owner, repo: SYNC_REPO.repo, token: String((sc && sc.token) || '').trim() || loadRepoToken() };
+}
 const SYNC_ITER = 150000;
 const SYNC_AAD_TEXT = 'stage1-review-sync-v1';
 
@@ -714,9 +749,10 @@ function searchQuestions(raw){
 
 /* ---------- state & config ---------- */
 function defaultState(){ return { v:1, points:{}, questions:{}, logs:{}, resetAt:0 }; }
-function defaultConfig(){
+function defaultConfig(account='local'){
+  const acc = accountInfo(account);
   return { v:1, deviceId:'dev_' + randomHex(6),
-    sync:{ enabled:false, auto:true, owner:'', repo:'', token:'', passphrase:'', salt:'', lastSync:0, lastError:'' } };
+    sync:{ enabled:false, auto:true, account:acc.name, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:'', passphrase:'', salt:'', lastSync:0, lastError:'' } };
 }
 function normalizePoint(raw){
   if(!raw || typeof raw !== 'object') return null;
@@ -780,8 +816,9 @@ function normalizeState(raw){
   }
   return { v:1, points, questions, logs, resetAt:Math.max(0, toNumber(raw.resetAt, 0)) };
 }
-function normalizeConfig(raw){
-  const d = defaultConfig();
+function normalizeConfig(raw, account='local'){
+  const acc = accountInfo(account).name;
+  const d = defaultConfig(acc);
   if(!raw || typeof raw !== 'object') return d;
   const s = raw.sync && typeof raw.sync === 'object' ? raw.sync : {};
   return {
@@ -790,8 +827,9 @@ function normalizeConfig(raw){
     sync:{
       enabled: s.enabled === true,
       auto: s.auto !== false,
-      owner: typeof s.owner === 'string' ? s.owner.trim() : '',
-      repo: typeof s.repo === 'string' ? s.repo.trim() : '',
+      account: acc,
+      owner: SYNC_REPO.owner,
+      repo: SYNC_REPO.repo,
       token: typeof s.token === 'string' ? s.token : '',
       passphrase: typeof s.passphrase === 'string' ? s.passphrase : '',
       salt: typeof s.salt === 'string' ? s.salt : '',
@@ -800,13 +838,14 @@ function normalizeConfig(raw){
     }
   };
 }
-function loadState(){ try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw) return normalizeState(JSON.parse(raw)); }catch(e){ console.warn('读取本地进度失败', e); } return defaultState(); }
-function loadConfig(){ try{ const raw = localStorage.getItem(CONFIG_KEY); if(raw) return normalizeConfig(JSON.parse(raw)); }catch(e){ console.warn('读取本机配置失败', e); } return defaultConfig(); }
-function saveStateRaw(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; }catch(e){ toast('本地存储写入失败，可能空间不足或处于隐私模式', 'error'); return false; } }
-function saveConfig(){ try{ localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); }catch(e){ console.warn('保存本机配置失败', e); } }
+function loadState(account='local'){ try{ const raw = localStorage.getItem(accountInfo(account).stateKey); if(raw) return normalizeState(JSON.parse(raw)); }catch(e){ console.warn('读取本地进度失败', e); } return defaultState(); }
+function loadConfig(account='local'){ try{ const raw = localStorage.getItem(accountInfo(account).configKey); if(raw) return normalizeConfig(JSON.parse(raw), account); }catch(e){ console.warn('读取本机配置失败', e); } return defaultConfig(account); }
+function saveStateRaw(){ try{ localStorage.setItem(accountInfo(activeAccount).stateKey, JSON.stringify(state)); return true; }catch(e){ toast('本地存储写入失败，可能空间不足或处于隐私模式', 'error'); return false; } }
+function saveConfig(){ try{ localStorage.setItem(accountInfo(activeAccount).configKey, JSON.stringify(cfg)); }catch(e){ console.warn('保存本机配置失败', e); } }
 
+let activeAccount = loadActiveAccount();
 let state = defaultState();
-let cfg = defaultConfig();
+let cfg = defaultConfig(activeAccount);
 let ui = {
   view:'dashboard', modal:null,
   points:{ q:'', subject:'all', mastery:'all', favOnly:false, limit:30 },
@@ -914,7 +953,7 @@ function activityByDate(){
 /* ============================================================
  * 云端同步：GitHub Contents API + sync-data 分支 + AES-GCM 加密
  * ============================================================ */
-function hasSyncCreds(s){ return !!(s && s.owner && s.repo && s.token && s.passphrase); }
+function hasSyncCreds(s){ return !!(s && accountInfo(s.account).known && syncPath(s) && String(s.passphrase || '').length >= 6 && (String(s.token || '').trim() || loadRepoToken())); }
 function detectRepoFromLocation(){
   const host = location.hostname || '';
   if(host.endsWith('.github.io')){
@@ -928,9 +967,9 @@ function syncVisual(){
   if(syncRuntime.syncing) return { dot:'busy', title:'同步中…', detail:'正在合并云端进度' };
   if(cfg.sync.enabled && hasSyncCreds(cfg.sync)){
     if(cfg.sync.lastError) return { dot:'err', title:'同步异常', detail:cfg.sync.lastError };
-    return { dot:'ok', title:'云同步已连接', detail:`${cfg.sync.owner}/${cfg.sync.repo}` };
+    return { dot:'ok', title:'云同步已连接', detail:`账号 ${cfg.sync.account} · ${SYNC_REPO.owner}/${SYNC_REPO.repo}` };
   }
-  return { dot:'', title:'仅本机保存', detail:'点此配置加密同步' };
+  return { dot:'', title:'仅本机保存', detail:'登录账号后可多设备同步' };
 }
 function syncErr(code, message){ const e = new Error(message); e.code = code; return e; }
 function utf8Encode(s){ return new TextEncoder().encode(s); }
@@ -1107,7 +1146,8 @@ async function fetchRemoteSync(sc){
   await ensureSyncBranch(sc);
   const base = `/repos/${encodeURIComponent(sc.owner)}/${encodeURIComponent(sc.repo)}`;
   let data;
-  try{ data = await ghApi('GET', `${base}/contents/${SYNC_PATH}?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, sc.token); }
+  const path = syncPath(sc);
+  try{ data = await ghApi('GET', `${base}/contents/${path}?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, sc.token); }
   catch(e){ if(e.status === 404) return null; throw syncHttpError(e, sc); }
   const b64 = String(data.content || '').replace(/\s+/g, '');
   if(!b64) throw syncErr('FORMAT', '云端同步文件过大或为空，无法读取。');
@@ -1121,7 +1161,7 @@ async function putRemoteSync(sc, envelope, sha){
   const content = b64encode(utf8Encode(JSON.stringify(envelope)));
   const body = { message:`chore(sync): progress ${new Date().toISOString()}`, content, branch:SYNC_BRANCH };
   if(sha) body.sha = sha;
-  try{ return await ghApi('PUT', `${base}/contents/${SYNC_PATH}`, body, sc.token); }
+  try{ return await ghApi('PUT', `${base}/contents/${syncPath(sc)}`, body, sc.token); }
   catch(e){
     const conflictMsg = `${(e && e.apiMessage) || ''} ${(e && e.message) || ''}`;
     // GitHub Contents API 在写入期间文件被其他设备更新时，可能返回 409，也可能返回 422 + "does not match <sha>"（不一定包含 sha 字样）。
@@ -1150,11 +1190,11 @@ function isConflictMessage(msg){
 }
 async function syncWithConfig(sc, localState){
   ensureCrypto();
-  if(!hasSyncCreds(sc)) throw syncErr('INVALID', '请完整填写 GitHub 用户名、仓库名、Token 和同步口令。');
-  if(String(sc.passphrase).length < 6) throw syncErr('INVALID', '同步口令至少需要 6 位，建议使用只用于本网页的独立口令。');
+  if(!hasSyncCreds(sc)) throw syncErr('INVALID', '请填写有效的账号和至少 6 位密码。');
+  const target = syncTarget(sc);
   const maxAttempts = 8;
   for(let attempt=0; attempt<maxAttempts; attempt++){
-    const remote = await fetchRemoteSync(sc);
+    const remote = await fetchRemoteSync(target);
     let remoteState = null;
     let salt = sc.salt || '';
     if(remote){
@@ -1172,7 +1212,7 @@ async function syncWithConfig(sc, localState){
     if(!salt) salt = b64encode(crypto.getRandomValues(new Uint8Array(16)));
     const envelope = await encryptStateForSync(merged, sc.passphrase, salt);
     try{
-      await putRemoteSync(sc, envelope, remote ? remote.sha : null);
+      await putRemoteSync(target, envelope, remote ? remote.sha : null);
       return { state:merged, salt, pushed:true, hadRemote:!!remote };
     }catch(e){
       if(e && e.conflict){
@@ -1195,7 +1235,7 @@ function onExternalStateChange(){
 }
 function refreshLocalStateFromStorage(){
   try{
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(accountInfo(activeAccount).stateKey);
     if(!raw) return false;
     const next = normalizeState(JSON.parse(raw));
     if(stableStringify(next) === stableStringify(state)) return false;
@@ -1215,7 +1255,7 @@ async function doSync(reason='auto', options={}){
     const res = await withSyncLock(async () => {
       // 多标签页 / PWA 与网页同时打开时，进入锁后再读取最新本地状态，避免用旧内存状态覆盖另一标签页的进度。
       refreshLocalStateFromStorage();
-      return await syncWithConfig({ ...cfg.sync }, state);
+      return await syncWithConfig({ ...cfg.sync, account: activeAccount }, state);
     });
     const changed = stableStringify(res.state) !== stableStringify(state);
     if(changed){ state = res.state; saveStateRaw(); }
@@ -1951,15 +1991,16 @@ function renderStats(){
 /* ---------- render: settings ---------- */
 function syncStatusBoxHTML(){
   const s = syncVisual();
+  const acc = accountInfo(activeAccount);
   const connected = cfg.sync.enabled && hasSyncCreds(cfg.sync);
-  if(!connected && s.title === '仅本机保存') s.detail = '填好下方信息后点击「连接并同步」';
+  if(!connected && s.title === '仅本机保存') s.detail = acc.known ? '填写密码并点击「登录并同步」' : '填写账号和密码后点击「登录并同步」';
   return `<div class="sync-status ${s.dot === 'err' ? 'err' : ''}">
       <span class="sync-dot ${s.dot}" style="flex:none"></span>
       <div style="min-width:0"><b>${esc(s.title)}</b><small>${esc(s.detail)}</small></div>
     </div>
     <div class="sync-meta">${connected
-      ? `目标仓库：${esc(cfg.sync.owner)}/${esc(cfg.sync.repo)} · 上次同步：${cfg.sync.lastSync ? formatDateTime(cfg.sync.lastSync) : '尚未同步'} · 自动同步：${cfg.sync.auto ? '开' : '关'}`
-      : '未连接云同步时，所有进度只保存在当前浏览器里；连接后手机会自动合并进度。'}</div>`;
+      ? `当前账号：${esc(activeAccount)} · 云端文件：${esc(acc.path)} · 上次同步：${cfg.sync.lastSync ? formatDateTime(cfg.sync.lastSync) : '尚未同步'} · 自动同步：${cfg.sync.auto ? '开' : '关'}`
+      : `当前本机档案：${esc(acc.label)}${acc.known ? '（' + esc(activeAccount) + '）' : ''} · 未登录时本机进度仍会保存，登录后自动合并到对应账号。`}</div>`;
 }
 function refreshSettingsSyncUI(){
   const box = $('#syncStatusBox');
@@ -1967,36 +2008,38 @@ function refreshSettingsSyncUI(){
 }
 function renderSettings(){
   const s = cfg.sync;
+  const acc = accountInfo(activeAccount);
   const connected = s.enabled && hasSyncCreds(s);
   return `
     <div class="page-head">
       <h1>设置</h1>
-      <p>管理云同步与本地备份。网页本身不需要登录账号；云同步只使用你填写的 GitHub 仓库和独立口令。</p>
+      <p>管理云同步与本地备份。云同步采用账号 + 密码制：输入正确账号和密码，就把进度加密同步到该账号。</p>
     </div>
     <div class="settings-grid">
       <section class="panel settings-panel">
         <h2>${icon('cloud',19)} 云同步（手机 ↔ 电脑）</h2>
-        <p class="sp-desc">进度会先在本机加密，再以 <span class="code-pill">sync/progress.enc</span> 文件保存在 GitHub 仓库的 <span class="code-pill">sync-data</span> 分支。仓库即使公开，别人看到的也只是加密后的乱码。</p>
+        <p class="sp-desc">所有账号的进度都保存在同一个 GitHub 仓库的 <span class="code-pill">sync-data</span> 分支，但每个账号有独立的加密文件，彼此看不到也改不了对方的内容。原有数据保留在账号 <span class="code-pill">longswear</span>（密码为你原来的同步口令）；新账号为 <span class="code-pill">stage01</span> 至 <span class="code-pill">stage10</span>。</p>
         <div id="syncStatusBox" aria-live="polite">${syncStatusBoxHTML()}</div>
         <div class="form-grid" style="margin-top:14px">
-          <div class="field"><label for="syncOwner">GitHub 用户名</label><input id="syncOwner" type="text" value="${esc(s.owner)}" placeholder="例如 longswear" autocomplete="off" spellcheck="false"></div>
-          <div class="field"><label for="syncRepo">仓库名</label><input id="syncRepo" type="text" value="${esc(s.repo)}" placeholder="例如 stage1-exam-review" autocomplete="off" spellcheck="false"></div>
-          <div class="field full"><label for="syncToken">Fine-grained PAT（仓库访问令牌，不是登录密码）</label><input id="syncToken" type="password" value="${esc(s.token)}" placeholder="github_pat_…" autocomplete="off" spellcheck="false"><small><b>PAT 是什么：</b>GitHub 的 Personal Access Token（个人访问令牌），相当于只授权给这一个仓库的专用钥匙。这里只需要该仓库的 <b>Contents 读写权限</b>；它只保存在当前浏览器，不会写进网页代码。</small></div>
-          <div class="field full"><label for="syncPass">同步口令（自己设，至少 6 位）</label><input id="syncPass" type="password" value="${esc(s.passphrase)}" placeholder="手机和电脑填同一个口令" autocomplete="off" spellcheck="false"><small>这是你为网页设的加密密码，<b>不是 GitHub 登录密码，也不是上面的 Token</b>。第一次连接时自动作为云端加密口令；每台设备都必须填同一个口令才能解密同一份进度。口令不上传 GitHub，忘记后云端旧进度无法恢复。</small></div>
+          <div class="field"><label for="syncAccount">账号</label><input id="syncAccount" type="text" value="${activeAccount !== 'local' ? esc(activeAccount) : ''}" placeholder="例如 stage01" autocomplete="username" spellcheck="false"></div>
+          <div class="field"><label for="syncPass">密码（同步口令，至少 6 位）</label><input id="syncPass" type="password" value="${esc(s.passphrase)}" placeholder="输入该账号的密码" autocomplete="current-password" spellcheck="false"></div>
+          <div class="field full"><label for="syncRepoToken">仓库令牌（每台设备首次填写一次，保存在本机）</label><input id="syncRepoToken" type="password" value="${esc(s.token || loadRepoToken())}" placeholder="github_pat_…" autocomplete="off" spellcheck="false"><small>由站长单独发给你，只授权本仓库 Contents 读写；不写进网页源码。填写并登录成功后保存在当前浏览器，之后同一设备切换其他账号不用再填。</small></div>
+          <div class="field full"><small>账号不区分大小写，会自动转成小写；密码区分大小写。账号和密码只保存在当前浏览器，不会以明文写进仓库；密码本身也是云端加密口令，忘记后无法找回，只能重置该账号进度。</small></div>
           <label class="checkline full"><input type="checkbox" id="syncAuto" ${s.auto?'checked':''}> 自动同步（修改后约 2 秒上传，打开页面 / 切回页面时自动合并）</label>
         </div>
         <div class="sync-btns">
-          <button type="button" class="btn primary" data-action="sync-connect">${icon('cloud',16)} ${connected ? '保存并重新同步' : '连接并同步'}</button>
+          <button type="button" class="btn primary" data-action="sync-login">${icon('cloud',16)} ${connected ? '重新登录并同步' : '登录并同步'}</button>
           <button type="button" class="btn ghost" data-action="sync-now">${icon('refresh',16)} 立即同步</button>
-          <button type="button" class="btn ghost danger" data-action="sync-disconnect">断开并清除凭证</button>
+          <button type="button" class="btn ghost danger" data-action="sync-logout">退出登录并清除密码</button>
         </div>
         <ol class="sync-steps">
-          <li><b>准备仓库：</b>在 GitHub 新建公开仓库（或用已有仓库），把本页 <span class="code-pill">index.html</span> 上传到仓库根目录，并在仓库 Settings → Pages 中选择 main 分支部署；本页地址形如 <span class="code-pill">https://用户名.github.io/仓库名/</span>。</li>
-          <li><b>生成 Token：</b>GitHub 右上角头像 → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。Repository access 选 <b>Only select repositories</b> 并勾选这个仓库；Permissions → Repository permissions → <b>Contents</b> 设为 <b>Read and write</b>；生成后复制 <span class="code-pill">github_pat_…</span>。</li>
-          <li><b>设同步口令：</b>自己起一个至少 6 位的字符串（例如只在本次使用的一句短语）。它不是 GitHub 登录密码，也不会被发送到 GitHub，只用来在本机加密和解密进度。</li>
-          <li><b>手机和电脑：</b>两台设备打开同一个网页，都填相同的用户名、仓库名、Token 和同步口令，点「连接并同步」。之后哪边改了进度，另一边打开页面或切回页面时会自动合并。</li>
+          <li><b>首次使用：</b>在下方填写账号、密码和站长单独发给你的「仓库令牌」，点「登录并同步」。令牌每台设备只需填一次，之后自动保存；不要把它写进聊天群或公开文档。</li>
+          <li><b>原有数据：</b>用账号 <span class="code-pill">longswear</span> 和你之前设置的同步口令登录（原来已保存的令牌会自动带入）；原有进度文件 <span class="code-pill">sync/progress.enc</span> 保持不变。</li>
+          <li><b>新账号：</b>用一个 <span class="code-pill">stage01</span>–<span class="code-pill">stage10</span> 账号和对应密码登录；每个账号的进度保存在 <span class="code-pill">sync/accounts/账号.enc</span>，互不混合。</li>
+          <li><b>手机和电脑：</b>两台设备打开同一个网页，在设置里输入相同的账号和密码（新设备再填一次仓库令牌），点「登录并同步」。之后哪边改了进度，另一边打开页面或切回页面时会自动合并。</li>
+          <li><b>换账号：</b>先点「退出登录并清除密码」，再输入另一个账号和密码登录。本机每个账号的进度分别保留，切回未登录状态也不会丢。</li>
         </ol>
-        <div class="disclaimer">提示：Token 和同步口令只保存在当前浏览器；不要在公共电脑上勾选自动同步。如果忘记口令，云端旧进度无法解密，需要重置同步数据后重新开始。</div>
+        <div class="disclaimer">提示：账号进度经过 AES-GCM 端到端加密，密码和仓库令牌只保存在当前浏览器，不会写进仓库；忘记密码后云端进度无法解密。不要在公共电脑上勾选自动同步。</div>
       </section>
 
       <section class="panel settings-panel">
@@ -2013,8 +2056,8 @@ function renderSettings(){
           <div><b>内容范围：</b>解剖学、生理学、生物化学、病理学、免疫学、微生物学、药理学、病理生理学，共 ${TOTAL_POINTS} 个高频与常考考点、${TOTAL_QUESTIONS} 道 A1/A2 配套题（每个考点至少 2 道）。</div>
           <div><b>学习方式：</b>不设每日计划、倒计时或打卡任务。按当天状态随时开始、随时退出；考点自评和每道题答案都会即时保存。</div>
           <div><b>掌握度：</b>不会 → 模糊 → 熟悉 → 掌握，四档由你自己判断；统计里「已背」包含四档，「掌握」只计最高档。</div>
-          <div><b>数据位置：</b>本机进度保存在浏览器 localStorage（键名 <span class="code-pill">stage1_review_state_v1</span>）；清除浏览器数据会丢失本机进度，建议定期导出备份或开启云同步。</div>
-          <div><b>安装到桌面（PWA）：</b>iPhone 用 Safari 打开后点「分享 → 添加到主屏幕」；Android 用 Chrome 或 Edge 打开后点菜单「安装应用 / 添加到主屏幕」。桌面图标与网页版共用同一套云端同步；若首次打开显示无进度，到本页填写相同的四项同步信息并点「连接并同步」即可合并。</div>
+          <div><b>数据位置：</b>本机进度保存在浏览器 localStorage，每个账号分开保存（原有账号 <span class="code-pill">longswear</span> 使用 <span class="code-pill">stage1_review_state_v1</span>，新账号使用 <span class="code-pill">stage1_review_state_账号名</span>，未登录使用 <span class="code-pill">stage1_review_state_local</span>）。清除浏览器数据会丢失本机进度，建议定期导出备份或开启云同步。</div>
+          <div><b>安装到桌面（PWA）：</b>iPhone 用 Safari 打开后点「分享 → 添加到主屏幕」；Android 用 Chrome 或 Edge 打开后点菜单「安装应用 / 添加到主屏幕」。桌面图标与网页版共用同一套账号同步；若首次打开显示无进度，到本页输入相同的账号和密码并点「登录并同步」即可合并。</div>
           <div><b>版本：</b>${esc(DB.meta?.version || '1.0.0')} · 单文件离线可用 · 适配手机与电脑。</div>
         </div>
         <div class="disclaimer">${esc(DB.meta?.disclaimer || '内容以人卫版 8 本教材（《医学免疫学》第8版，其余7本第10版）为依据，逐条标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目为原创 A1/A2 练习，不是官方真题，仅供复习参考。')}</div>
@@ -2069,14 +2112,14 @@ function pointModalHTML(p){
 function confirmModalHTML(kind){
   let iconName = 'alert', title = '', msg = '', confirmAction = '', confirmText = '确认', danger = true;
   if(kind === 'reset'){
-    title = '重置全部学习进度？';
-    msg = '考点掌握度、刷题记录、错题本、收藏和统计都会清空，并且会同步清空云端进度（保留 GitHub 同步设置）。此操作不可撤销。';
+    title = `重置${accountInfo(activeAccount).label}的全部学习进度？`;
+    msg = '当前账号的考点掌握度、刷题记录、错题本、收藏和统计都会清空，并且会同步清空当前账号的云端进度（不影响其他账号；保留同步设置）。此操作不可撤销。';
     confirmAction = 'confirm-reset'; confirmText = '确认重置';
-  } else if(kind === 'disconnect'){
+  } else if(kind === 'logout'){
     iconName = 'cloud'; danger = false;
-    title = '断开云同步？';
-    msg = '会清除本机保存的 Token 和同步口令，本地学习进度仍然保留；下次同步需要重新填写凭证。';
-    confirmAction = 'confirm-disconnect'; confirmText = '确认断开';
+    title = `退出账号 ${activeAccount === 'local' ? '' : activeAccount}？`;
+    msg = '会清除当前账号保存在本机的密码，本地学习进度仍然保留；云端进度和其他账号都不受影响。下次同步需要重新输入密码。';
+    confirmAction = 'confirm-logout'; confirmText = '确认退出';
   } else if(kind === 'import'){
     iconName = 'upload'; danger = false;
     const imp = ui.pendingImport;
@@ -2340,12 +2383,13 @@ function handleAction(act, el, ev){
     case 'fav-tab': ui.fav.tab = el.dataset.tab || 'points'; ui.fav.subject = 'all'; renderView(); break;
     case 'fav-subject': ui.fav.subject = el.dataset.subject || 'all'; renderView(); break;
 
-    case 'sync-connect': handleSyncConnect(); break;
-    case 'sync-now': if(!cfg.sync.enabled || !hasSyncCreds(cfg.sync)){ toast('请先填写同步信息并点击「连接并同步」', 'warn'); } else doSync('manual'); break;
-    case 'sync-disconnect': openConfirm('disconnect'); break;
-    case 'confirm-disconnect': {
-      cfg.sync = { enabled:false, auto:true, owner:cfg.sync.owner, repo:cfg.sync.repo, token:'', passphrase:'', salt:'', lastSync:0, lastError:'' };
-      saveConfig(); ui.modal = null; toast('已断开云同步，本地进度已保留', 'success'); render(); break;
+    case 'sync-login': handleSyncLogin(); break;
+    case 'sync-now': if(!cfg.sync.enabled || !hasSyncCreds(cfg.sync)){ toast('请先输入账号和密码并点击「登录并同步」', 'warn'); } else doSync('manual'); break;
+    case 'sync-logout': openConfirm('logout'); break;
+    case 'confirm-logout': {
+      clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null;
+      cfg.sync = { enabled:false, auto:true, account:activeAccount, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:'', passphrase:'', salt:'', lastSync:0, lastError:'' };
+      saveConfig(); ui.modal = null; toast('已退出登录，本机进度已保留', 'success'); render(); break;
     }
     case 'export-json': exportJson(); break;
     case 'pick-import': { const inp = $('#importFile'); if(inp){ inp.value = ''; inp.click(); } break; }
@@ -2353,22 +2397,53 @@ function handleAction(act, el, ev){
     case 'confirm-reset': {
       state = defaultState(); state.resetAt = Date.now();
       saveStateRaw(); scheduleSync(); ui.modal = null;
-      toast('已重置全部学习进度', 'success'); render(); break;
+      toast('已重置当前账号的全部学习进度', 'success'); render(); break;
     }
     case 'confirm-import': { applyImport(); break; }
   }
 }
-async function handleSyncConnect(){
-  const ownerEl = $('#syncOwner'), repoEl = $('#syncRepo'), tokenEl = $('#syncToken'), passEl = $('#syncPass'), autoEl = $('#syncAuto');
-  if(!ownerEl || !repoEl || !tokenEl || !passEl) return;
-  const owner = ownerEl.value.trim(), repo = repoEl.value.trim(), token = tokenEl.value.trim(), passphrase = passEl.value;
+async function handleSyncLogin(){
+  const accEl = $('#syncAccount'), passEl = $('#syncPass'), tokenEl = $('#syncRepoToken'), autoEl = $('#syncAuto');
+  if(!accEl || !passEl) return;
+  const name = normalizeAccountName(accEl.value);
+  const passphrase = passEl.value;
+  const token = (tokenEl ? tokenEl.value.trim() : '') || loadRepoToken();
   const auto = autoEl ? autoEl.checked : true;
-  if(!owner || !repo || !token || !passphrase){ toast('请完整填写 GitHub 用户名、仓库名、Token 和同步口令', 'warn'); return; }
-  if(passphrase.length < 6){ toast('同步口令至少需要 6 位', 'warn'); return; }
-  cfg.sync = { ...cfg.sync, enabled:true, auto, owner, repo, token, passphrase, lastError:'' };
-  saveConfig(); renderSidebar(); renderTopbar(); refreshSettingsSyncUI();
-  const res = await doSync('manual');
-  if(!res || !res.ok){ refreshSettingsSyncUI(); }
+  if(!name){ toast('请输入账号', 'warn'); accEl.focus(); return; }
+  if(!ACCOUNTS[name] || name === 'local'){ toast('账号不存在，请检查账号名（例如 longswear、stage01）', 'error'); accEl.focus(); return; }
+  if(!passphrase || passphrase.length < 6){ toast('请输入正确的密码（至少 6 位）', 'warn'); passEl.focus(); return; }
+  if(!token){ toast('请填写仓库令牌（由站长单独发送）', 'warn'); if(tokenEl) tokenEl.focus(); return; }
+  if(syncRuntime.syncing){ toast('正在同步，请稍候', 'warn'); return; }
+  syncRuntime.syncing = true;
+  renderSidebar(); renderTopbar(); refreshSettingsSyncUI();
+  try{
+    const out = await withSyncLock(async () => {
+      const targetCfg = loadConfig(name);
+      targetCfg.sync = { ...targetCfg.sync, enabled:true, auto, account:name, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token, passphrase, lastError:'' };
+      return { res: await syncWithConfig({ ...targetCfg.sync, account:name }, loadState(name)), targetCfg };
+    });
+    if(activeAccount !== name){ saveStateRaw(); saveConfig(); }
+    clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null;
+    saveRepoToken(token);
+    activeAccount = name;
+    try{ localStorage.setItem(ACCOUNT_META_KEY, activeAccount); }catch(_){}
+    state = out.res.state;
+    cfg = out.targetCfg;
+    cfg.sync.token = token;
+    cfg.sync.salt = out.res.salt || cfg.sync.salt || '';
+    cfg.sync.lastSync = Date.now(); cfg.sync.lastError = '';
+    saveStateRaw(); saveConfig();
+    syncRuntime.syncing = false;
+    quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
+    render();
+    toast(out.res.pushed ? `已登录账号 ${name}，并上传最新进度` : `已登录账号 ${name}，云端进度已同步`, 'success');
+  }catch(err){
+    syncRuntime.syncing = false;
+    let msg = (err && err.message) || '登录失败';
+    if(err && err.code === 'BAD_PASS') msg = '密码不正确，无法解密该账号的进度（本机数据未修改）';
+    renderSidebar(); renderTopbar(); refreshSettingsSyncUI();
+    toast(msg, 'error');
+  }
 }
 function exportJson(){
   const payload = { app:'stage1-review', version:1, exportedAt:new Date().toISOString(), state:normalizeState(state) };
@@ -2487,11 +2562,9 @@ document.addEventListener('touchcancel', () => { quizSwipeStart = null; }, { pas
 
 /* ---------- init ---------- */
 function init(){
-  state = loadState();
-  cfg = loadConfig();
-  const det = detectRepoFromLocation();
-  if(!cfg.sync.owner && det.owner) cfg.sync.owner = det.owner;
-  if(!cfg.sync.repo && det.repo) cfg.sync.repo = det.repo;
+  state = loadState(activeAccount);
+  cfg = loadConfig(activeAccount);
+  try{ localStorage.setItem(ACCOUNT_META_KEY, activeAccount); }catch(_){}
   ui.view = parseHash();
   render();
   window.addEventListener('hashchange', () => {
@@ -2506,7 +2579,15 @@ function init(){
   window.addEventListener('online', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync)) doSync('online', { silent:true }); });
   window.addEventListener('focus', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync)) doSync('focus', { silent:true }); });
   window.addEventListener('storage', e => {
-    if(e.key === STORAGE_KEY && e.newValue){
+    if(e.key === ACCOUNT_META_KEY && e.newValue && e.newValue !== activeAccount){
+      const nextAccount = normalizeAccountName(e.newValue);
+      activeAccount = ACCOUNTS[nextAccount] ? nextAccount : 'local';
+      state = loadState(activeAccount);
+      cfg = loadConfig(activeAccount);
+      quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
+      ui.modal = null;
+      render();
+    } else if(e.key === accountInfo(activeAccount).stateKey && e.newValue){
       try{
         const next = normalizeState(JSON.parse(e.newValue));
         if(stableStringify(next) !== stableStringify(state)){
@@ -2514,9 +2595,9 @@ function init(){
           onExternalStateChange();
         }
       }catch(_){}
-    } else if(e.key === CONFIG_KEY && e.newValue){
+    } else if(e.key === accountInfo(activeAccount).configKey && e.newValue){
       try{
-        cfg = normalizeConfig(JSON.parse(e.newValue));
+        cfg = normalizeConfig(JSON.parse(e.newValue), activeAccount);
         renderSidebar(); renderTopbar();
         if(ui.view === 'settings') refreshSettingsSyncUI();
       }catch(_){}
