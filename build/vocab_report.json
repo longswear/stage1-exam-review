@@ -1,0 +1,85 @@
+{
+  "version": "4.0.0",
+  "subjects": [
+    {
+      "name": "解剖学",
+      "points": 53,
+      "questions": 116,
+      "a1": 99,
+      "a2": 17,
+      "mnemonics": 32,
+      "textbook": "人卫版《系统解剖学》第10版"
+    },
+    {
+      "name": "生理学",
+      "points": 54,
+      "questions": 122,
+      "a1": 108,
+      "a2": 14,
+      "mnemonics": 28,
+      "textbook": "人卫版《生理学》第10版"
+    },
+    {
+      "name": "生物化学",
+      "points": 58,
+      "questions": 126,
+      "a1": 110,
+      "a2": 16,
+      "mnemonics": 22,
+      "textbook": "人卫版《生物化学与分子生物学》第10版"
+    },
+    {
+      "name": "病理学",
+      "points": 57,
+      "questions": 123,
+      "a1": 107,
+      "a2": 16,
+      "mnemonics": 15,
+      "textbook": "人卫版《病理学》第10版"
+    },
+    {
+      "name": "免疫学",
+      "points": 56,
+      "questions": 121,
+      "a1": 105,
+      "a2": 16,
+      "mnemonics": 18,
+      "textbook": "人卫版《医学免疫学》第8版"
+    },
+    {
+      "name": "微生物学",
+      "points": 56,
+      "questions": 121,
+      "a1": 105,
+      "a2": 16,
+      "mnemonics": 12,
+      "textbook": "人卫版《医学微生物学》第10版"
+    },
+    {
+      "name": "药理学",
+      "points": 60,
+      "questions": 128,
+      "a1": 112,
+      "a2": 16,
+      "mnemonics": 11,
+      "textbook": "人卫版《药理学》第10版"
+    },
+    {
+      "name": "病理生理学",
+      "points": 60,
+      "questions": 130,
+      "a1": 113,
+      "a2": 17,
+      "mnemonics": 19,
+      "textbook": "人卫版《病理生理学》第10版"
+    }
+  ],
+  "totalPoints": 454,
+  "totalQuestions": 987,
+  "a1": 859,
+  "a2": 128,
+  "a2Share": 13.0,
+  "mnemonics": 157,
+  "optionCueUniqueLong": 367,
+  "optionCueGap6": 0
+}
