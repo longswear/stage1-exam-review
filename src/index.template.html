@@ -47,8 +47,6 @@ a{color:inherit}
 .brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#e3a347,#c97a22);display:grid;place-items:center;color:#142d2f;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 .brand-text b{display:block;font-family:var(--serif);font-size:18px;letter-spacing:.04em;line-height:1.25}
 .brand-text small{display:block;color:rgba(234,242,237,.76);font-size:12px;letter-spacing:.08em;margin-top:2px}
-.side-tag{margin:14px 8px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);font-size:12.5px;line-height:1.55;color:rgba(234,242,237,.72)}
-.side-tag b{color:#f3d9ae;font-weight:600}
 .nav{display:flex;flex-direction:column;gap:4px;margin-top:18px}
 .nav-item{position:relative;display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:transparent;color:rgba(234,242,237,.72);font-size:14px;text-align:left;cursor:pointer;transition:background .16s,color .16s}
 .nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
@@ -65,6 +63,7 @@ a{color:inherit}
 .sync-card b{display:block;font-size:12.5px;line-height:1.35}
 .sync-card small{display:block;font-size:11.5px;color:rgba(234,242,237,.76);line-height:1.4;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 .side-foot{margin-top:12px;padding:0 8px;font-size:11.5px;color:rgba(234,242,237,.62);line-height:1.5}
+.side-ver{display:block;margin-top:5px;font-size:10.5px;color:rgba(234,242,237,.46);letter-spacing:.02em}
 .mobile-top{display:none}
 .main{margin-left:236px;min-height:100vh}
 .view-wrap{max-width:1180px;margin:0 auto;padding:32px 34px 70px}
@@ -208,19 +207,13 @@ a{color:inherit}
 .more-row{display:flex;justify-content:center;margin-top:18px}
 
 /* ---------- quiz ---------- */
-.quiz-setup{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;align-items:start}
+.quiz-setup{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
 .setup-panel{padding:22px}
 .setup-block{padding:15px 0;border-bottom:1px dashed var(--line)}
 .setup-block:first-child{padding-top:0}
 .setup-block:last-of-type{border-bottom:0}
 .setup-block h3{font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:9px;display:flex;align-items:center;gap:7px}
 .setup-block h3 em{font-style:normal;font-weight:400;color:var(--faint);font-size:12.5px}
-.setup-philosophy{padding:22px;background:linear-gradient(160deg,#123b37,#0f5147);color:#f4f0e6;border-radius:18px;box-shadow:0 20px 36px -28px rgba(15,70,60,.75)}
-.setup-philosophy h3{font-family:var(--serif);font-size:20px;margin-bottom:8px}
-.setup-philosophy p{font-size:13px;line-height:1.75;color:rgba(244,240,230,.76)}
-.setup-philosophy ul{margin:13px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
-.setup-philosophy li{display:flex;gap:8px;font-size:12.5px;color:rgba(244,240,230,.82);align-items:flex-start}
-.setup-philosophy li::before{content:"";width:5px;height:5px;border-radius:50%;background:#e3a347;margin-top:7px;flex:none}
 .setup-start{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
 .setup-count{font-size:13px;color:var(--muted)}
 .setup-count b{font-family:var(--serif);font-size:22px;color:var(--brand);margin:0 2px}
@@ -604,7 +597,7 @@ a{color:inherit}
 }
 @media (max-width:960px){
   .sidebar{top:auto;bottom:0;left:0;right:0;width:auto;height:auto;flex-direction:row;padding:5px 4px calc(5px + env(safe-area-inset-bottom));background:rgba(13,44,41,.97);backdrop-filter:blur(12px);box-shadow:0 -8px 24px -18px rgba(0,0,0,.5)}
-  .sidebar .brand,.sidebar .side-tag,.sidebar .sync-card,.sidebar .side-foot{display:none}
+  .sidebar .brand,.sidebar .sync-card,.sidebar .side-foot{display:none}
   .nav{flex-direction:row;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:100%;margin:0}
   .nav-item{flex-direction:column;gap:2px;justify-content:center;align-items:center;padding:6px 0 5px;border-radius:10px;font-size:11px;letter-spacing:.01em;text-align:center}
   .nav-item svg{width:19px;height:19px}
@@ -612,6 +605,8 @@ a{color:inherit}
   .nav-badge{position:absolute;top:3px;right:calc(50% - 18px);margin:0;min-width:15px;height:15px;padding:0 4px;font-size:10px;background:var(--accent);color:#172b29;font-weight:700}
   .mobile-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:45;padding:10px 14px;background:rgba(243,239,228,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(214,205,188,.7)}
   .mt-brand{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-weight:700;font-size:16px}
+  .mt-brand-text{display:flex;flex-direction:column;line-height:1.22}
+  .mt-brand-text small{font-family:var(--sans);font-size:10.5px;font-weight:500;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
   .mt-brand .brand-mark{width:29px;height:29px;border-radius:9px}
   .mt-brand .brand-mark svg{width:16px;height:16px}
   .mt-sync{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;color:var(--muted);cursor:pointer}
@@ -697,6 +692,10 @@ body.auth-locked{overflow:hidden}
 .login-gate-error{grid-column:1/-1;background:var(--bad-bg);border:1px solid #efc4b9;color:#993d2a;border-radius:12px;padding:9px 11px;font-size:13px;line-height:1.5}
 .login-gate-btn{width:100%;padding:12px 16px;font-size:15px}
 .login-gate-btn:disabled{opacity:.65;cursor:wait;transform:none;box-shadow:none}
+.login-gate-btn.ghost{margin-top:8px;padding:10px 16px;font-size:14px}
+.login-gate-contact{margin-top:10px;padding:10px 12px;border-radius:12px;background:#f2ede1;border:1px solid var(--line);text-align:center;font-size:13.5px;line-height:1.55;color:var(--ink);font-weight:600}
+.contact-line{margin:6px 0 4px;padding:14px;border-radius:14px;background:#f2ede1;border:1px solid var(--line);text-align:center;font-size:16px;line-height:1.6;font-weight:700;color:var(--ink)}
+.contact-tip{margin:8px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted);text-align:center}
 .login-gate-foot{margin:12px 0 0;font-size:12px;line-height:1.6;color:var(--muted);text-align:center}
 @media (max-width:720px){
   .login-gate-backdrop{align-items:center;padding:16px 12px}
@@ -839,6 +838,7 @@ const ICON_PATHS = {
   plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   message:'<path d="M4 5.5h16v11H9l-5 4v-15Z"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/>',
   flag:'<path d="M5 21V4"/><path d="M5 5h12l-2 4 2 4H5"/>'
 };
 function icon(name, size=20, cls=''){
@@ -1029,6 +1029,8 @@ const SYNC_INTERVAL_MS = 180000;
 const SYNC_EVENT_MIN_GAP_MS = 45000;
 let authGateError = '';
 let authGateAccount = '';
+let authGateContact = false;
+const CONTACT_TEXT = '请联系long管理员 QQ：2437243095';
 let dialogReturnFocus = null;
 let dialogReturnSelector = '';
 let dialogOpenKey = '';
@@ -1800,19 +1802,18 @@ function renderSidebar(){
       <div class="brand-mark">${icon('plus',22)}</div>
       <div class="brand-text"><b>一阶段考试复习</b><small>基础医学 · 8 科</small></div>
     </div>
-    <div class="side-tag"><b>按需学习</b>，不设每日任务和打卡。想背就背、想刷就刷，随时退出，进度自动保存。</div>
     <nav class="nav">${nav}</nav>
     <button type="button" class="sync-card" data-action="go" data-view="settings" title="查看云同步设置">
       <span class="sync-dot ${s.dot}"></span>
       <span style="min-width:0"><b>${esc(s.title)}</b><small>${esc(s.detail)}</small></span>
     </button>
-    <div class="side-foot">${TOTAL_POINTS} 个考点 · ${TOTAL_QUESTIONS} 道题<br>数据只保存在你的浏览器与你的私有加密文件里</div>`;
+    <div class="side-foot">${TOTAL_POINTS} 个考点 · ${TOTAL_QUESTIONS} 道题<br>数据只保存在你的浏览器与你的私有加密文件里<span class="side-ver">v${esc(DB.meta?.version || '6.6.6')} · by longswear</span></div>`;
 }
 function renderTopbar(){
   const root = $('#mobileTop'); if(!root) return;
   const s = syncVisual();
   root.innerHTML = `
-    <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span>一阶段考试复习</span></div>
+    <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span class="mt-brand-text"><b>一阶段考试复习</b><small>v${esc(DB.meta?.version || '6.6.6')} · by longswear</small></span></div>
     <button type="button" class="mt-sync" data-action="go" data-view="settings"><span class="sync-dot ${s.dot}"></span><span>${esc(s.title)}</span></button>`;
 }
 function render(){
@@ -1863,7 +1864,7 @@ function renderDashboard(){
       <div class="hero-main">
         <div class="eyebrow">基础医学 · 8 科 · 一阶段</div>
         <h1>一阶段考试复习</h1>
-        <p class="hero-sub">${TOTAL_POINTS} 个高频与常考考点，${TOTAL_QUESTIONS} 道 A1 / A2 / B1 配套练习，每个考点至少 2 道配套题；另设 200 题整卷模考（120 分钟 · 每题 0.5 分）。没有每日任务和打卡压力——按当天状态，想背就点开，想刷就开始，想停就退出，已答内容即时保存。</p>
+        <p class="hero-sub">${TOTAL_POINTS} 个高频与常考考点，${TOTAL_QUESTIONS} 道 A1 / A2 / B1 配套练习，每个考点至少 2 道配套题；另设 200 题整卷模考（120 分钟 · 每题 0.5 分）。</p>
         <div class="hero-actions">
           <button type="button" class="btn primary" data-action="quick-quiz">${icon('shuffle',17)} 随机刷一组题（20 题）</button>
           <button type="button" class="btn ghost" data-action="go" data-view="mock">${icon('clock',17)} 整卷模考（200 题）</button>
@@ -1874,13 +1875,11 @@ function renderDashboard(){
       <div class="hero-side">
         <div>
           <div class="hs-date">${formatFullDate(new Date())}</div>
-          <div class="hs-title">今天学了就记下，不学也没关系</div>
         </div>
         <div class="hs-grid">
           <div class="hs-cell"><b>${todayAct.p}</b><small>今日自评考点</small></div>
           <div class="hs-cell"><b>${todayAct.q}</b><small>今日刷题</small></div>
         </div>
-        <div class="hs-note">只记录真实发生的学习，不会因为你休息了一天而提醒或扣分。</div>
       </div>
     </section>
 
@@ -2144,7 +2143,6 @@ function renderQuizSetup(){
   return `
     <div class="page-head">
       <h1>刷题</h1>
-      <p>自己选范围和每组题量，想刷就开始，想停就退出。每答一题立即保存，已答题干、错题和正确率都会自动更新。</p>
     </div>
     <div class="panel quiz-search">
       <h2>${icon('search',19)} 搜索题目</h2>
@@ -2188,19 +2186,7 @@ function renderQuizSetup(){
           </div>
         </div>
       </div>
-      <aside class="setup-philosophy">
-        <h3>「想刷就刷」怎么用</h3>
-        <p>这里没有每日计划、倒计时和打卡任务。状态好就多刷几组，累了就点「结束本次」退出，已经答过的题不会丢。</p>
-        <ul>
-          <li>随机刷一组：混合八科，适合碎片时间。</li>
-          <li>按学科 / 章节：针对薄弱科目补漏。</li>
-          <li>错题本：只练以前答错、还没答对的题；答对后自动移出。</li>
-          <li>答完立即看解析和对应考点，不用等整组结束。</li>
-          <li>B1 共用选项题整组不拆、同页展示，A–E 选项顺序固定，全部小题作答后按空格或左滑进入下一组。</li>
-          <li>想模拟正式考试，请到「模考」做 200 题整卷（120 分钟）。</li>
-        </ul>
-      </aside>
-    </div>`;
+      </div>`;
 }
 function b1GroupAt(idx){
   const item = quiz.queue[idx]; if(!item) return null;
@@ -2958,7 +2944,7 @@ function renderStats(){
   return `
     <div class="page-head">
       <h1>学习统计</h1>
-      <p>只如实记录你留下的足迹：背过多少考点、刷了多少题、哪些科更稳。没有连续打卡压力，也不会催你补进度。</p>
+      <p>只如实记录你留下的足迹：背过多少考点、刷了多少题、哪些科更稳。</p>
     </div>
     <section class="panel stats-overview">
       <div class="so-top">
@@ -2984,7 +2970,7 @@ function renderStats(){
         <div class="act-labels">${labels}</div>
         <div class="stat-subhead">近 12 周热力图 <small style="font-weight:400;color:var(--faint)">（考点自评 + 刷题次数）</small></div>
         <div class="heatmap">${heat}</div>
-        <p class="stats-note">热力图每一格代表一天，颜色越深当天留下的学习记录越多；空白只表示那天没有学习记录，不代表需要补上。</p>
+        <p class="stats-note">热力图每一格代表一天，颜色越深当天留下的学习记录越多。</p>
       </section>
     </div>`;
 }
@@ -3014,17 +3000,16 @@ function renderSettings(){
   return `
     <div class="page-head">
       <h1>设置</h1>
-      <p>管理云同步与本地备份。云同步采用账号 + 密码制：输入正确账号和密码即可登录并加密同步；仓库访问令牌已内置于网页，无需手动填写。</p>
+      <p>管理云同步与本地备份。云同步采用账号 + 密码制：输入正确账号和密码即可登录并加密同步。</p>
     </div>
     <div class="settings-grid">
       <section class="panel settings-panel">
         <h2>${icon('cloud',19)} 云同步（手机 ↔ 电脑）</h2>
-        <p class="sp-desc">所有账号的进度都保存在同一个 GitHub 仓库的 <span class="code-pill">sync-data</span> 分支，但每个账号有独立的加密文件，彼此看不到也改不了对方的内容。原有数据保留在账号 <span class="code-pill">longswear</span>（密码为你原来的同步口令）；新账号为 <span class="code-pill">stage01</span> 至 <span class="code-pill">stage10</span>，另有简单账号 <span class="code-pill">u01</span> 至 <span class="code-pill">u20</span>。</p>
         <div id="syncStatusBox" aria-live="polite">${syncStatusBoxHTML()}</div>
         <div class="form-grid" style="margin-top:14px">
           <div class="field"><label for="syncAccount">账号</label><input id="syncAccount" type="text" value="${activeAccount !== 'local' ? esc(activeAccount) : ''}" placeholder="例如 stage01" autocomplete="username" spellcheck="false"></div>
           <div class="field"><label for="syncPass">密码（同步口令，至少 6 位）</label><input id="syncPass" type="password" value="${esc(s.passphrase)}" placeholder="输入该账号的密码" autocomplete="current-password" spellcheck="false"></div>
-          <div class="field full"><small>账号不区分大小写，会自动转成小写；密码区分大小写，同时作为云端加密口令。仓库访问令牌已内置在页面代码中，不再需要每台设备单独填写。账号和密码只保存在当前浏览器；忘记密码后无法找回，只能重置该账号进度。</small></div>
+          <div class="field full"><small>账号不区分大小写，会自动转成小写；密码区分大小写。账号和密码只保存在当前浏览器；忘记密码后无法找回，只能重置该账号进度。</small></div>
           <label class="checkline full"><input type="checkbox" id="syncAuto" ${s.auto?'checked':''}> 自动同步（停止操作约 6 秒后上传；每 3 分钟自动合并一次，打开 / 切回页面时也会同步，切回最快间隔 45 秒）</label>
         </div>
         <div class="sync-btns">
@@ -3033,20 +3018,21 @@ function renderSettings(){
           <button type="button" class="btn ghost danger" data-action="sync-logout">退出登录并清除密码</button>
         </div>
         <ol class="sync-steps">
-          <li><b>首次使用：</b>只需填写账号和密码，点「登录并同步」。仓库访问令牌已内置，不需要再找站长要令牌。</li>
+          <li><b>首次使用：</b>填写账号和密码，点「登录并同步」。</li>
           <li><b>原有数据：</b>用账号 <span class="code-pill">longswear</span> 和你之前设置的同步口令登录；原有进度文件 <span class="code-pill">sync/progress.enc</span> 保持不变。</li>
           <li><b>新账号：</b>可用 <span class="code-pill">stage01</span>–<span class="code-pill">stage10</span>，或更简单的 <span class="code-pill">u01</span>–<span class="code-pill">u20</span> 账号和对应密码登录；每个账号的进度保存在 <span class="code-pill">sync/accounts/账号.enc</span>，互不混合。</li>
-          <li><b>手机和电脑：</b>两台设备打开同一个网页，在设置里输入相同的账号和密码，点「登录并同步」即可；新设备也无需填写令牌。之后哪边改了进度，另一边打开页面或切回页面时会自动合并。</li>
+          <li><b>手机和电脑：</b>两台设备打开同一个网页，在设置里输入相同的账号和密码，点「登录并同步」即可。之后哪边改了进度，另一边打开页面或切回页面时会自动合并。</li>
           <li><b>换账号：</b>先点「退出登录并清除密码」，网页会回到强制登录窗口，再输入另一个账号和密码登录。本机每个账号的进度分别保留，退出登录不会丢。</li>
           <li><b>评论区与纠错：</b>评论保存在 <span class="code-pill">sync-data</span> 分支 <span class="code-pill">comments/题号.json</span>，纠错保存在 <span class="code-pill">corrections/题号.json</span>，均为公开明文。登录任意云同步账号后可查看评论、发表评论和提交纠错。请勿写入个人隐私。</li>
         </ol>
-        <div class="disclaimer">提示：账号进度经过 AES-GCM 端到端加密，密码只保存在当前浏览器，不会写进仓库；忘记密码后云端进度无法解密。仓库访问令牌已内置于本页代码（自用站点，请勿随意公开网页源码或分享链接）。评论区与纠错为公开内容，不参与进度加密。不要在公共电脑上勾选自动同步。</div>
+        <div class="disclaimer">提示：账号进度经过 AES-GCM 端到端加密，密码只保存在当前浏览器，不会写进仓库；忘记密码后云端进度无法解密。评论区与纠错为公开内容，不参与进度加密。不要在公共电脑上勾选自动同步。</div>
       </section>
 
       <section class="panel settings-panel">
         <h2>${icon('download',19)} 备份与重置</h2>
         <p class="sp-desc">随时可以把进度导出为 JSON 文件留底；导入时会合并记录，同一考点或题目以备份文件为准。</p>
         <div class="data-btns">
+          <button type="button" class="btn ghost" data-action="share-contact">${icon('share',16)} 分享</button>
           <button type="button" class="btn ghost" data-action="export-json">${icon('download',16)} 导出进度 JSON</button>
           <button type="button" class="btn ghost" data-action="pick-import">${icon('upload',16)} 导入备份</button>
           <input type="file" id="importFile" accept=".json,application/json" class="hide">
@@ -3055,12 +3041,11 @@ function renderSettings(){
         <div class="stat-subhead">关于这个网页</div>
         <div class="about-list">
           <div><b>内容范围：</b>解剖学、生理学、生物化学、病理学、免疫学、微生物学、药理学、病理生理学，共 ${TOTAL_POINTS} 个高频与常考考点、${TOTAL_QUESTIONS} 道 A1 / A2 / B1 配套题（A1 ${DB.meta?.a1Count ?? '—'}、A2 ${DB.meta?.a2Count ?? '—'}、B1 ${DB.meta?.b1Count ?? '—'}，每个考点至少 2 道）。</div>
-          <div><b>版本范围：</b>${esc(DB.meta?.scopeNote || '药理学抗菌药物章节与病理生理学第十七至二十章不考并已删除；不补充局部解剖学内容。')}</div>
           <div><b>整卷模考：</b>200 题（A1 150 + A2 20 + B1 30），120 分钟，每题 0.5 分，满分 100 分；每次按学科配额随机抽题，交卷后显示各科得分与错题解析。</div>
-          <div><b>学习方式：</b>不设每日计划、打卡任务。按当天状态随时开始、随时退出；考点自评和每道题答案都会即时保存。模考开始后计时不会暂停，可暂存退出后继续。</div>
+          <div><b>学习方式：</b>模考开始后计时不会暂停，可暂存退出后继续。</div>
           <div><b>评论与纠错：</b>每道题都有评论区与纠错入口；评论和纠错公开保存在 sync-data 分支，登录任意云同步账号后可查看评论、发表评论和提交纠错。</div>
           <div><b>掌握度：</b>不会 → 模糊 → 熟悉 → 掌握，四档由你自己判断；统计里「已背」包含四档，「掌握」只计最高档。</div>
-          <div><b>数据位置：</b>本机进度保存在浏览器 localStorage，每个账号分开保存（原有账号 <span class="code-pill">longswear</span> 使用 <span class="code-pill">stage1_review_state_v1</span>，新账号使用 <span class="code-pill">stage1_review_state_账号名</span>）。网站要求先登录才能使用；清除浏览器数据会丢失本机进度，云端同步的进度可在重新登录后恢复，建议定期导出备份。</div>
+          <div><b>数据位置：</b>本机进度保存在浏览器 localStorage，每个账号分开保存。网站要求先登录才能使用；清除浏览器数据会丢失本机进度，云端同步的进度可在重新登录后恢复，建议定期导出备份。</div>
           <div><b>安装到桌面（PWA）：</b>iPhone 用 Safari 打开后点「分享 → 添加到主屏幕」；Android 用 Chrome 或 Edge 打开后点菜单「安装应用 / 添加到主屏幕」。桌面图标与网页版共用同一套账号同步；若首次打开显示无进度，到本页输入相同的账号和密码并点「登录并同步」即可合并。</div>
           <div><b>版本：</b>${esc(DB.meta?.version || '1.0.0')} · 单文件离线可用 · 适配手机与电脑。</div>
         </div>
@@ -3218,7 +3203,22 @@ function loginGateHTML(){
         <div class="field full"><small>账号如 <b>longswear</b>、stage01–stage10 或 u01–u20；密码即云端加密口令，请妥善记住。</small></div>
       </div>
       <button type="button" class="btn primary login-gate-btn" data-action="gate-login" ${busy?'disabled':''}>${busy ? '登录中…' : '登录'}</button>
+      <button type="button" class="btn ghost login-gate-btn" data-action="gate-contact" aria-expanded="${authGateContact?'true':'false'}">${authGateContact ? '收起' : '获取账号'}</button>
+      ${authGateContact ? `<div class="login-gate-contact" role="status">${esc(CONTACT_TEXT)}</div>` : ''}
       <p class="login-gate-foot">登录后本机会保存登录状态，下次打开可直接进入。</p>
+    </div>
+  </div>`;
+}
+function contactModalHTML(){
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-panel" style="width:min(440px,100%)" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle" tabindex="-1">
+      <div class="modal-head"><span></span><button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x',20)}</button></div>
+      <div class="modal-body">
+        <h2 id="contactModalTitle">分享网站 / 获取账号</h2>
+        <p class="contact-line">${esc(CONTACT_TEXT)}</p>
+        <p class="contact-tip">可把网站链接分享给同学，或联系管理员获取登录账号。</p>
+        <div class="confirm-actions"><button type="button" class="btn primary" data-action="close-modal">知道了</button></div>
+      </div>
     </div>
   </div>`;
 }
@@ -3246,6 +3246,8 @@ function renderModal(){
   } else if(ui.modal.type === 'correction'){
     const q = QUESTION_BY_ID.get(ui.modal.id);
     root.innerHTML = q ? correctionModalHTML(q) : '';
+  } else if(ui.modal.type === 'contact'){
+    root.innerHTML = contactModalHTML();
   }
   const key = modalKey();
   const panel = root.querySelector('.modal-panel');
@@ -3515,10 +3517,21 @@ function canAdvanceQuiz(){
 
 /* ---------- events ---------- */
 function handleAction(act, el, ev){
-  if(!isLoggedIn() && act !== 'gate-login') return;
+  if(!isLoggedIn() && act !== 'gate-login' && act !== 'gate-contact') return;
   const id = el.dataset.id || '';
   switch(act){
     case 'gate-login': handleGateLogin(); break;
+    case 'gate-contact': {
+      const a = $('#gateAccount'), p = $('#gatePass');
+      if(a) authGateAccount = a.value;
+      const pv = p ? p.value : '';
+      authGateContact = !authGateContact;
+      render();
+      const passEl = $('#gatePass'); if(passEl && pv) passEl.value = pv;
+      const btn = document.querySelector('[data-action="gate-contact"]'); if(btn) btn.focus();
+      break;
+    }
+    case 'share-contact': ui.modal = { type:'contact' }; renderModal(); break;
     case 'go': go(el.dataset.view); break;
     case 'go-points-subject': ui.points = { q:'', subject:el.dataset.subject || 'all', mastery:'all', favOnly:false, limit:30 }; go('points'); break;
     case 'go-quiz-subject': ui.quizSetup = { subject:el.dataset.subject || 'all', chapter:'all', type:'all', scope:'all', shuffle:true, size:ui.quizSetup.size || 20 }; ui.view === 'quiz' ? render() : go('quiz'); break;
@@ -3606,7 +3619,7 @@ function handleAction(act, el, ev){
     case 'confirm-logout': {
       clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null;
       cfg.sync = { enabled:false, auto:true, account:activeAccount, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:loadRepoToken(), passphrase:'', salt:'', lastSync:0, lastError:'' };
-      saveConfig(); ui.modal = null; authGateError = ''; authGateAccount = activeAccount !== 'local' ? activeAccount : ''; toast('已退出登录，请重新登录后继续使用', 'success'); render(); break;
+      saveConfig(); ui.modal = null; authGateError = ''; authGateContact = false; authGateAccount = activeAccount !== 'local' ? activeAccount : ''; toast('已退出登录，请重新登录后继续使用', 'success'); render(); break;
     }
     case 'export-json': exportJson(); break;
     case 'pick-import': { const inp = $('#importFile'); if(inp){ inp.value = ''; inp.click(); } break; }
@@ -3630,7 +3643,7 @@ async function handleSyncLogin(){
   if(!name){ toast('请输入账号', 'warn'); accEl.focus(); return; }
   if(!ACCOUNTS[name] || name === 'local'){ toast('账号不存在，请检查账号名（例如 longswear、stage01、u01）', 'error'); accEl.focus(); return; }
   if(!passphrase || passphrase.length < 6){ toast('请输入正确的密码（至少 6 位）', 'warn'); passEl.focus(); return; }
-  if(!token){ toast('网页内置访问令牌缺失，请刷新页面或联系站长更新网页', 'error'); return; }
+  if(!token){ toast('网页内置访问令牌缺失，请刷新页面重试', 'error'); return; }
   if(syncRuntime.syncing){ toast('正在同步，请稍候', 'warn'); return; }
   syncRuntime.syncing = true;
   renderSidebar(); renderTopbar(); refreshSettingsSyncUI();
@@ -3671,11 +3684,12 @@ async function handleGateLogin(){
   const name = normalizeAccountName(accEl.value);
   const passphrase = passEl.value;
   const token = loadRepoToken();
+  authGateContact = false;
   authGateAccount = name;
   if(!name){ authGateError = '请输入账号'; render(); const el = $('#gateAccount'); if(el) el.focus(); return; }
   if(!ACCOUNTS[name] || name === 'local'){ authGateError = '账号不存在，请检查账号名（例如 longswear、stage01、u01）'; render(); const el = $('#gateAccount'); if(el) el.focus(); return; }
   if(!passphrase || passphrase.length < 6){ authGateError = '请输入正确的密码（至少 6 位）'; render(); const el = $('#gatePass'); if(el) el.focus(); return; }
-  if(!token){ authGateError = '网页内置访问令牌缺失，请刷新页面或联系站长更新网页'; render(); return; }
+  if(!token){ authGateError = '网页内置访问令牌缺失，请刷新页面重试'; render(); return; }
   authGateError = '';
   syncRuntime.syncing = true;
   render();
