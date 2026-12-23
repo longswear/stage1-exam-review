@@ -727,6 +727,7 @@ const TOTAL_POINTS = POINTS.length || 400;
 const TOTAL_QUESTIONS = QUESTIONS.length || 240;
 
 const SYNC_REPO = { owner:'longswear', repo:'stage1-exam-review' };
+const EMBEDDED_REPO_TOKEN_B64 = 'PTMuMi84BSo7LgVraxsCCh4LGwtqbjNsL20JFiM0Ky0zBQ1sDi8IbQ4IGwo4LB47Gw4JNRkwPT4/KWMrETsAAAA8NiI4Amg2IjAPNA9sDx8QHAoTHhE4MzVvHBUy';
 const REPO_TOKEN_KEY = 'stage1_review_repo_token_v1';
 const STORAGE_KEY = 'stage1_review_state_v1';
 const CONFIG_KEY = 'stage1_review_config_v1';
@@ -756,10 +757,17 @@ function loadActiveAccount(){
 const SYNC_BRANCH = 'sync-data';
 const SYNC_PATH = 'sync/progress.enc';
 function syncPath(sc){ return accountInfo(sc && sc.account).path; }
-function loadRepoToken(){ try{ return localStorage.getItem(REPO_TOKEN_KEY) || ''; }catch(_){ return ''; } }
-function saveRepoToken(t){ try{ if(t) localStorage.setItem(REPO_TOKEN_KEY, t); }catch(_){} }
+function loadRepoToken(){
+  try{
+    const bin = atob(EMBEDDED_REPO_TOKEN_B64 || '');
+    let out = '';
+    for(let i=0;i<bin.length;i++) out += String.fromCharCode(bin.charCodeAt(i) ^ 0x5A);
+    return out.trim();
+  }catch(_){ return ''; }
+}
+function saveRepoToken(){ /* 令牌已内置于页面，无需再写入本机 */ }
 function syncTarget(sc){
-  return { ...(sc || {}), account: normalizeAccountName(sc && sc.account), owner: SYNC_REPO.owner, repo: SYNC_REPO.repo, token: String((sc && sc.token) || '').trim() || loadRepoToken() };
+  return { ...(sc || {}), account: normalizeAccountName(sc && sc.account), owner: SYNC_REPO.owner, repo: SYNC_REPO.repo, token: loadRepoToken() };
 }
 const SYNC_ITER = 150000;
 const SYNC_AAD_TEXT = 'stage1-review-sync-v1';
@@ -880,7 +888,7 @@ function defaultState(){ return { v:1, points:{}, questions:{}, logs:{}, resetAt
 function defaultConfig(account='local'){
   const acc = accountInfo(account);
   return { v:1, deviceId:'dev_' + randomHex(6),
-    sync:{ enabled:false, auto:true, account:acc.name, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:'', passphrase:'', salt:'', lastSync:0, lastError:'' } };
+    sync:{ enabled:false, auto:true, account:acc.name, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:loadRepoToken(), passphrase:'', salt:'', lastSync:0, lastError:'' } };
 }
 function normalizePoint(raw){
   if(!raw || typeof raw !== 'object') return null;
@@ -958,7 +966,7 @@ function normalizeConfig(raw, account='local'){
       account: acc,
       owner: SYNC_REPO.owner,
       repo: SYNC_REPO.repo,
-      token: typeof s.token === 'string' ? s.token : '',
+      token: loadRepoToken() || (typeof s.token === 'string' ? s.token : ''),
       passphrase: typeof s.passphrase === 'string' ? s.passphrase : '',
       salt: typeof s.salt === 'string' ? s.salt : '',
       lastSync: toNumber(s.lastSync, 0),
@@ -1091,7 +1099,7 @@ function activityByDate(){
 /* ============================================================
  * 云端同步：GitHub Contents API + sync-data 分支 + AES-GCM 加密
  * ============================================================ */
-function hasSyncCreds(s){ return !!(s && accountInfo(s.account).known && syncPath(s) && String(s.passphrase || '').length >= 6 && (String(s.token || '').trim() || loadRepoToken())); }
+function hasSyncCreds(s){ return !!(s && accountInfo(s.account).known && syncPath(s) && String(s.passphrase || '').length >= 6 && loadRepoToken()); }
 function detectRepoFromLocation(){
   const host = location.hostname || '';
   if(host.endsWith('.github.io')){
@@ -1443,7 +1451,7 @@ function normalizeComment(raw){
 }
 async function readPublicJSONFromApi(dir, qid){
   const path = `/repos/${SYNC_REPO.owner}/${SYNC_REPO.repo}/contents/${dir}/${encodeURIComponent(qid)}.json?ref=${encodeURIComponent(COMMENTS_BRANCH)}`;
-  const token = String(cfg?.sync?.token || '').trim() || loadRepoToken() || '';
+  const token = loadRepoToken();
   let got;
   try{
     got = await ghApi('GET', path, null, token);
@@ -2952,7 +2960,7 @@ function renderSettings(){
   return `
     <div class="page-head">
       <h1>设置</h1>
-      <p>管理云同步与本地备份。云同步采用账号 + 密码制：输入正确账号和密码，就把进度加密同步到该账号。</p>
+      <p>管理云同步与本地备份。云同步采用账号 + 密码制：输入正确账号和密码即可登录并加密同步；仓库访问令牌已内置于网页，无需手动填写。</p>
     </div>
     <div class="settings-grid">
       <section class="panel settings-panel">
@@ -2962,8 +2970,7 @@ function renderSettings(){
         <div class="form-grid" style="margin-top:14px">
           <div class="field"><label for="syncAccount">账号</label><input id="syncAccount" type="text" value="${activeAccount !== 'local' ? esc(activeAccount) : ''}" placeholder="例如 stage01" autocomplete="username" spellcheck="false"></div>
           <div class="field"><label for="syncPass">密码（同步口令，至少 6 位）</label><input id="syncPass" type="password" value="${esc(s.passphrase)}" placeholder="输入该账号的密码" autocomplete="current-password" spellcheck="false"></div>
-          <div class="field full"><label for="syncRepoToken">仓库令牌（每台设备首次填写一次，保存在本机）</label><input id="syncRepoToken" type="password" value="${esc(s.token || loadRepoToken())}" placeholder="github_pat_…" autocomplete="off" spellcheck="false"><small>由站长单独发给你，只授权本仓库 Contents 读写；不写进网页源码。填写并登录成功后保存在当前浏览器，之后同一设备切换其他账号不用再填。</small></div>
-          <div class="field full"><small>账号不区分大小写，会自动转成小写；密码区分大小写。账号和密码只保存在当前浏览器，不会以明文写进仓库；密码本身也是云端加密口令，忘记后无法找回，只能重置该账号进度。</small></div>
+          <div class="field full"><small>账号不区分大小写，会自动转成小写；密码区分大小写，同时作为云端加密口令。仓库访问令牌已内置在页面代码中，不再需要每台设备单独填写。账号和密码只保存在当前浏览器；忘记密码后无法找回，只能重置该账号进度。</small></div>
           <label class="checkline full"><input type="checkbox" id="syncAuto" ${s.auto?'checked':''}> 自动同步（修改后约 2 秒上传，打开页面 / 切回页面时自动合并）</label>
         </div>
         <div class="sync-btns">
@@ -2972,14 +2979,14 @@ function renderSettings(){
           <button type="button" class="btn ghost danger" data-action="sync-logout">退出登录并清除密码</button>
         </div>
         <ol class="sync-steps">
-          <li><b>首次使用：</b>在下方填写账号、密码和站长单独发给你的「仓库令牌」，点「登录并同步」。令牌每台设备只需填一次，之后自动保存；不要把它写进聊天群或公开文档。</li>
-          <li><b>原有数据：</b>用账号 <span class="code-pill">longswear</span> 和你之前设置的同步口令登录（原来已保存的令牌会自动带入）；原有进度文件 <span class="code-pill">sync/progress.enc</span> 保持不变。</li>
+          <li><b>首次使用：</b>只需填写账号和密码，点「登录并同步」。仓库访问令牌已内置，不需要再找站长要令牌。</li>
+          <li><b>原有数据：</b>用账号 <span class="code-pill">longswear</span> 和你之前设置的同步口令登录；原有进度文件 <span class="code-pill">sync/progress.enc</span> 保持不变。</li>
           <li><b>新账号：</b>用一个 <span class="code-pill">stage01</span>–<span class="code-pill">stage10</span> 账号和对应密码登录；每个账号的进度保存在 <span class="code-pill">sync/accounts/账号.enc</span>，互不混合。</li>
-          <li><b>手机和电脑：</b>两台设备打开同一个网页，在设置里输入相同的账号和密码（新设备再填一次仓库令牌），点「登录并同步」。之后哪边改了进度，另一边打开页面或切回页面时会自动合并。</li>
+          <li><b>手机和电脑：</b>两台设备打开同一个网页，在设置里输入相同的账号和密码，点「登录并同步」即可；新设备也无需填写令牌。之后哪边改了进度，另一边打开页面或切回页面时会自动合并。</li>
           <li><b>换账号：</b>先点「退出登录并清除密码」，再输入另一个账号和密码登录。本机每个账号的进度分别保留，切回未登录状态也不会丢。</li>
           <li><b>评论区与纠错：</b>评论保存在 <span class="code-pill">sync-data</span> 分支 <span class="code-pill">comments/题号.json</span>，纠错保存在 <span class="code-pill">corrections/题号.json</span>，均为公开明文。未登录也可查看评论；登录云同步账号后可发表评论、提交纠错。请勿写入个人隐私。</li>
         </ol>
-        <div class="disclaimer">提示：账号进度经过 AES-GCM 端到端加密，密码和仓库令牌只保存在当前浏览器，不会写进仓库；忘记密码后云端进度无法解密。评论区与纠错为公开内容，不参与进度加密。不要在公共电脑上勾选自动同步。</div>
+        <div class="disclaimer">提示：账号进度经过 AES-GCM 端到端加密，密码只保存在当前浏览器，不会写进仓库；忘记密码后云端进度无法解密。仓库访问令牌已内置于本页代码（自用站点，请勿随意公开网页源码或分享链接）。评论区与纠错为公开内容，不参与进度加密。不要在公共电脑上勾选自动同步。</div>
       </section>
 
       <section class="panel settings-panel">
@@ -3475,7 +3482,7 @@ function handleAction(act, el, ev){
     case 'sync-logout': openConfirm('logout'); break;
     case 'confirm-logout': {
       clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null;
-      cfg.sync = { enabled:false, auto:true, account:activeAccount, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:'', passphrase:'', salt:'', lastSync:0, lastError:'' };
+      cfg.sync = { enabled:false, auto:true, account:activeAccount, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:loadRepoToken(), passphrase:'', salt:'', lastSync:0, lastError:'' };
       saveConfig(); ui.modal = null; toast('已退出登录，本机进度已保留', 'success'); render(); break;
     }
     case 'export-json': exportJson(); break;
@@ -3491,16 +3498,16 @@ function handleAction(act, el, ev){
   }
 }
 async function handleSyncLogin(){
-  const accEl = $('#syncAccount'), passEl = $('#syncPass'), tokenEl = $('#syncRepoToken'), autoEl = $('#syncAuto');
+  const accEl = $('#syncAccount'), passEl = $('#syncPass'), autoEl = $('#syncAuto');
   if(!accEl || !passEl) return;
   const name = normalizeAccountName(accEl.value);
   const passphrase = passEl.value;
-  const token = (tokenEl ? tokenEl.value.trim() : '') || loadRepoToken();
+  const token = loadRepoToken();
   const auto = autoEl ? autoEl.checked : true;
   if(!name){ toast('请输入账号', 'warn'); accEl.focus(); return; }
   if(!ACCOUNTS[name] || name === 'local'){ toast('账号不存在，请检查账号名（例如 longswear、stage01）', 'error'); accEl.focus(); return; }
   if(!passphrase || passphrase.length < 6){ toast('请输入正确的密码（至少 6 位）', 'warn'); passEl.focus(); return; }
-  if(!token){ toast('请填写仓库令牌（由站长单独发送）', 'warn'); if(tokenEl) tokenEl.focus(); return; }
+  if(!token){ toast('网页内置访问令牌缺失，请刷新页面或联系站长更新网页', 'error'); return; }
   if(syncRuntime.syncing){ toast('正在同步，请稍候', 'warn'); return; }
   syncRuntime.syncing = true;
   renderSidebar(); renderTopbar(); refreshSettingsSyncUI();
