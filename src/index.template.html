@@ -3221,7 +3221,7 @@ function loginGateHTML(){
         <div class="field full"><label for="gateAccount">账号</label><input id="gateAccount" type="text" value="${esc(accValue)}" placeholder="例如 longswear、stage01、u01" autocomplete="username" spellcheck="false" ${busy?'disabled':''}></div>
         <div class="field full"><label for="gatePass">密码（至少 6 位）</label><input id="gatePass" type="password" placeholder="输入账号密码" autocomplete="current-password" spellcheck="false" ${busy?'disabled':''}></div>
         ${authGateError ? `<div class="login-gate-error" role="alert">${esc(authGateError)}</div>` : ''}
-        <div class="field full"><small>账号如 <b>longswear</b>、stage01–stage10 或 u01–u20；密码即云端加密口令，请妥善记住。</small></div>
+        <div class="field full"><small>请妥善保管账号密码，丢失无法找回，这是你登录使用此网站的唯一凭证</small></div>
       </div>
       <button type="button" class="btn primary login-gate-btn" data-action="gate-login" ${busy?'disabled':''}>${busy ? '登录中…' : '登录'}</button>
       <button type="button" class="btn ghost login-gate-btn" data-action="gate-contact" aria-expanded="${authGateContact?'true':'false'}">${authGateContact ? '收起' : '获取账号'}</button>
