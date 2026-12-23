@@ -568,6 +568,42 @@ a{color:inherit}
 .mock-review-item .mri-line{margin-top:5px;font-size:12.5px;color:var(--muted)}
 .mock-review-item .mri-line b{color:var(--ink-2)}
 .mock-review-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.mock-full-wrap{max-width:920px;margin:0 auto}
+.mock-full-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.mock-full-head .page-head{margin-bottom:0}
+.mock-full-bar{padding:14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:12px}
+.mock-full-sheet{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.mock-full-sheet summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--brand)}
+.mock-full-sheet .mock-sheet{margin-top:9px}
+.mock-sheet-btn.correct{background:var(--ok-bg);border-color:#b9d8c6;color:#215e44}
+.mock-sheet-btn.wrong{background:var(--bad-bg);border-color:#ebc3ba;color:#9b3a2d}
+.mock-sheet-btn.unanswered{background:#f1ede3;border-color:#ded6c7;color:#6f675a}
+.mock-full-pager{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin:12px 0;font-size:12.5px;color:var(--muted)}
+.mock-full-pager b{color:var(--ink)}
+.mock-full-list{display:flex;flex-direction:column;gap:12px}
+.mock-full-card{scroll-margin-top:14px;border-left-width:4px;border-left-style:solid;border-left-color:var(--line)}
+.mock-full-card.status-correct{border-left-color:var(--ok)}
+.mock-full-card.status-wrong{border-left-color:var(--bad)}
+.mock-full-card.status-unanswered{border-left-color:#a79d8b}
+.mfc-num{font-size:13px;font-weight:800;color:var(--brand);letter-spacing:.01em}
+.mfc-status{margin-left:auto;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.mfc-status.correct{background:var(--ok-bg);color:var(--ok)}
+.mfc-status.wrong{background:var(--bad-bg);color:var(--bad)}
+.mfc-status.unanswered{background:#f1ede3;color:#7a6f5f}
+.mock-full-card .review-actions{margin-left:0}
+.mock-full-card .review-options li.is-wrong{background:var(--bad-bg);color:#8e352a}
+.mock-full-card .review-options li.is-wrong b{color:#9b3a2d}
+.mock-full-card .opt-tags{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.mock-full-card .opt-tags em{margin-left:0}
+.mock-full-card .opt-tags em.wrong-tag{background:var(--bad)}
+.mock-full-card .opt-tags em.your-tag{background:var(--brand)}
+.mfc-ansrow{display:flex;flex-wrap:wrap;gap:5px 18px;margin-top:11px;font-size:13px;color:var(--muted)}
+.mfc-ansrow b{color:var(--ink-2)}
+.mfc-ansrow b.ok{color:var(--ok)}
+.mfc-ansrow b.bad{color:var(--bad)}
+.mfc-line{margin-top:7px;font-size:13px;line-height:1.7;color:var(--ink-2)}
+.mfc-line b{color:var(--ink);margin-right:4px}
+.mfc-line.src{font-size:12.5px;color:var(--muted)}
 
 /* ---------- comments & corrections ---------- */
 .comments-box{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
@@ -630,6 +666,11 @@ a{color:inherit}
   .mock-intro{grid-template-columns:1fr}
   .mock-sheet{grid-template-columns:repeat(8,minmax(0,1fr))}
   .mock-score-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mock-full-head{flex-direction:column}
+  .mock-full-head .btn{width:100%}
+  .mock-full-pager .btn{flex:1 1 auto;justify-content:center}
+  .mock-full-pager>span{order:-1;flex-basis:100%;text-align:center}
+  .mfc-status{margin-left:0}
   .mock-top{gap:9px;padding:11px 12px}
   .mock-timer{font-size:18px}
   .subject-card{padding:16px}
@@ -1144,6 +1185,7 @@ let ui = {
   wrong:{ subject:'all' },
   fav:{ tab:'points', subject:'all' },
   mockSheetOpen:false,
+  mockReview:{ open:false, filter:'all', page:0 },
   pendingImport:null
 };
 let quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
@@ -3779,6 +3821,7 @@ function startMockExam(){
     const paper = buildMockPaper();
     const now = Date.now();
     mock = { active:true, finished:false, paper, idx:0, answers:{}, startedAt:now, endsAt:now + (paper.durationMin || 120) * 60000, finishedAt:0, submitting:false };
+    ui.mockReview = { open:false, filter:'all', page:0 };
     saveMock(); startMockTimer();
     if(ui.view !== 'mock'){ location.hash = 'mock'; } else render();
     window.scrollTo(0, 0);
@@ -3958,6 +4001,7 @@ function submitMockExam(auto=false){
   });
   if(recorded) commit();
   mock.submitting = false;
+  ui.mockReview = { open:false, filter:'all', page:0 };
   saveMock(); ui.modal = null;
   if(ui.view === 'mock') render(); else { renderSidebar(); renderTopbar(); }
   window.scrollTo(0, 0);
@@ -3980,7 +4024,7 @@ function renderMockResult(){
     wrongItems.push(`<div class="mock-review-item">
       <h4 class="${answered ? '' : 'ok'}">第 ${i + 1} 题 · ${answered ? '回答错误' : '未作答'} · ${esc(q.subject)} · ${typeLabel(q.type)}</h4>
       <div class="mri-stem">${esc(q.stem)}</div>
-      <div class="mri-line">你的答案：<b>${esc(yourText)}</b>　正确答案：<b>${letters[it.ansPos]}．${esc(q.options[q.answer])}</b></div>
+      <div class="mri-line">你的答案：<b>${esc(yourText)}</b>　正确答案：<b>${letters[it.order.indexOf(q.answer)]}．${esc(q.options[q.answer])}</b></div>
       <div class="mri-line">解析：${esc(q.explanation)}</div>
       <div class="mri-line">来源：${esc(q.source)}</div>
       <div class="mock-review-actions"><button type="button" class="btn small ghost" data-action="open-comments" data-id="${q.id}">${icon('message',14)} 评论</button><button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button></div>
@@ -4015,20 +4059,127 @@ function renderMockResult(){
       </div>
       <p class="stats-note" style="text-align:left">题型答对：${typeLine}。未作答题按 0 分计，不写入刷题「已答次数」；已作答题的成绩已计入刷题统计和错题本。</p>
       <details class="mock-review" ${wrongItems.length ? '' : 'open'}>
-        <summary>查看错题与未答题解析（${wrongItems.length} 题）</summary>
+        <summary>错题与未答题速览（${wrongItems.length} 题）</summary>
         ${wrongItems.length ? `<div class="mock-review-list">${wrongItems.join('')}</div>` : `<p style="color:var(--ok);font-weight:600;margin-top:10px">全部答对，很稳。</p>`}
       </details>
       <div class="done-actions" style="margin-top:22px">
-        <button type="button" class="btn primary" data-action="mock-start">${icon('refresh',16)} 再测一套</button>
+        <button type="button" class="btn primary" data-action="mock-review-open">${icon('book',16)} 整卷回顾（${out.total} 题）</button>
+        <button type="button" class="btn ghost" data-action="mock-start">${icon('refresh',16)} 再测一套</button>
         <button type="button" class="btn ghost" data-action="go" data-view="wrong">查看错题本</button>
         <button type="button" class="btn ghost" data-action="go" data-view="quiz">返回刷题</button>
       </div>
     </div>
   </div>`;
 }
+function mockReviewRows(){
+  const rows = [];
+  if(!mock.paper) return rows;
+  mock.paper.items.forEach((it, i) => {
+    const q = QUESTION_BY_ID.get(it.id); if(!q) return;
+    const ch = mock.answers[i];
+    const answered = ch !== undefined && ch !== null && Number.isInteger(ch) && ch >= 0 && ch < it.order.length;
+    const correct = answered && it.order[ch] === q.answer;
+    rows.push({ i, it, q, ch: answered ? ch : null, answered, correct, status: answered ? (correct ? 'correct' : 'wrong') : 'unanswered' });
+  });
+  return rows;
+}
+function renderMockReview(){
+  const rows = mockReviewRows();
+  const counts = {
+    total: rows.length,
+    correct: rows.filter(r => r.correct).length,
+    wrong: rows.filter(r => r.status === 'wrong').length,
+    unanswered: rows.filter(r => r.status === 'unanswered').length
+  };
+  const mr = ui.mockReview || (ui.mockReview = { open:true, filter:'all', page:0 });
+  const filter = ['all','correct','wrong','unanswered'].includes(mr.filter) ? mr.filter : 'all';
+  const filtered = filter === 'all' ? rows : rows.filter(r => r.status === filter);
+  const pageSize = 10;
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = clamp(Number(mr.page) || 0, 0, pages - 1);
+  mr.page = page;
+  const slice = filtered.slice(page * pageSize, (page + 1) * pageSize);
+  const letters = 'ABCDE';
+  const chip = (key, label, count, color='') => `<button type="button" class="chip ${filter === key ? 'active' : ''}" data-action="mock-review-filter" data-filter="${key}" aria-pressed="${filter === key}">${color ? `<span class="cdot" style="--sc:${color}"></span>` : ''}${label} ${count}</button>`;
+  const statusLabel = { correct:'答对', wrong:'答错', unanswered:'未作答' };
+  const cards = slice.map(r => {
+    const { i, it, q, ch, answered, correct, status } = r;
+    const displayed = it.order.map((orig, disp) => {
+      const isCorrect = orig === q.answer;
+      const isChosen = answered && disp === ch;
+      const cls = [isCorrect ? 'is-answer' : '', isChosen && !isCorrect ? 'is-wrong' : ''].filter(Boolean).join(' ');
+      const tags = [];
+      if(isCorrect) tags.push('<em>正确答案</em>');
+      if(isChosen) tags.push(`<em class="${isCorrect ? 'your-tag' : 'wrong-tag'}">你的选择</em>`);
+      return `<li class="${cls}"><b>${letters[disp]}</b><span>${esc(q.options[orig])}</span>${tags.length ? `<span class="opt-tags">${tags.join('')}</span>` : ''}</li>`;
+    }).join('');
+    const correctDisp = it.order.indexOf(q.answer);
+    const correctText = `${letters[correctDisp]}．${q.options[q.answer]}`;
+    const yourText = answered ? `${letters[ch]}．${q.options[it.order[ch]]}` : '未作答';
+    const yourCls = answered ? (correct ? 'ok' : 'bad') : '';
+    const b1Note = q.type === 'B1' && q.groupTitle ? `<div class="mock-q-banner" style="margin:10px 0 0"><b>B1 共用选项配伍题</b><span>${esc(q.groupTitle)} · 本组小题共用以下 A–E 选项。</span></div>` : '';
+    return `<article class="review-card mock-full-card status-${status}" id="mockReviewQ_${i}">
+      <div class="review-head">
+        <span class="mfc-num">第 ${i + 1} 题</span>
+        <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
+        <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
+        <span class="pc-chapter">${esc(q.chapter)}</span>
+        <span class="mfc-status ${status}">${statusLabel[status]}</span>
+        <div class="review-actions">
+          <button type="button" class="btn small ghost" data-action="open-comments" data-id="${q.id}">${icon('message',14)} 评论</button>
+          <button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button>
+        </div>
+      </div>
+      <h3 class="review-stem">${esc(q.stem)}</h3>
+      ${b1Note}
+      <ol class="review-options">${displayed}</ol>
+      <div class="mfc-ansrow"><span>你的答案：<b class="${yourCls}">${esc(yourText)}</b></span><span>正确答案：<b class="ok">${esc(correctText)}</b></span></div>
+      <div class="mfc-line"><b>解析</b>${esc(q.explanation)}</div>
+      <div class="mfc-line src"><b>来源</b>${esc(q.source)} · 关联考点：${esc(POINT_BY_ID.get(q.pointId)?.title || '')}</div>
+    </article>`;
+  }).join('');
+  const pager = `<div class="mock-full-pager">
+    <button type="button" class="btn small ghost" data-action="mock-review-page" data-page="${page - 1}" ${page <= 0 ? 'disabled' : ''}>${icon('arrowLeft',14)} 上一页</button>
+    <span>第 <b>${page + 1}</b> / ${pages} 页${filtered.length ? ` · 当前第 ${page * pageSize + 1}–${page * pageSize + slice.length} 题（筛选后共 ${filtered.length} 题）` : ''}</span>
+    <button type="button" class="btn small ghost" data-action="mock-review-page" data-page="${page + 1}" ${page >= pages - 1 ? 'disabled' : ''}>下一页 ${icon('arrowRight',14)}</button>
+  </div>`;
+  const sheet = `<details class="mock-full-sheet">
+    <summary>题号导航（${filtered.length} 题，点击跳转）</summary>
+    <div class="mock-sheet">${filtered.map((r, pos) => `<button type="button" class="mock-sheet-btn ${r.status} ${Math.floor(pos / pageSize) === page ? 'current' : ''}" data-action="mock-review-jump" data-idx="${r.i}" title="第 ${r.i + 1} 题 · ${statusLabel[r.status]}">${r.i + 1}</button>`).join('')}</div>
+    <div class="legend" style="margin-top:9px"><span><i style="background:var(--ok)"></i>答对</span><span><i style="background:var(--bad)"></i>答错</span><span><i style="background:#a79d8b"></i>未作答</span></div>
+  </details>`;
+  return `<div class="mock-full-wrap">
+    <div class="mock-full-head">
+      <div class="page-head">
+        <div class="eyebrow">整卷回顾</div>
+        <h1>整套试卷回顾</h1>
+        <p>共 ${counts.total} 题 · 答对 ${counts.correct} 题 · 答错 ${counts.wrong} 题 · 未作答 ${counts.unanswered} 题。按顺序回顾全部题目、选项、你的答案、正确答案与解析。</p>
+      </div>
+      <button type="button" class="btn ghost" data-action="mock-review-back">${icon('arrowLeft',16)} 返回成绩单</button>
+    </div>
+    <div class="mock-full-bar">
+      <div class="chips">
+        ${chip('all', '全部', counts.total)}
+        ${chip('correct', '答对', counts.correct, 'var(--ok)')}
+        ${chip('wrong', '答错', counts.wrong, 'var(--bad)')}
+        ${chip('unanswered', '未作答', counts.unanswered, '#a79d8b')}
+      </div>
+      ${filtered.length ? sheet : ''}
+    </div>
+    ${pager}
+    ${slice.length ? `<div class="mock-full-list">${cards}</div>` : `<div class="empty"><div class="empty-icon">${icon('checkCircle',24)}</div><b>没有符合条件的题目</b><span>当前筛选下没有题目，可以切回「全部」查看整卷。</span></div>`}
+    ${filtered.length ? pager : ''}
+    <div class="done-actions" style="margin-top:18px">
+      <button type="button" class="btn ghost" data-action="mock-review-back">${icon('arrowLeft',16)} 返回成绩单</button>
+    </div>
+  </div>`;
+}
 function renderMock(){
   if(mock.active && mock.paper) return renderMockSession();
-  if(mock.finished && mock.paper) return renderMockResult();
+  if(mock.finished && mock.paper){
+    if(ui.mockReview && ui.mockReview.open) return renderMockReview();
+    return renderMockResult();
+  }
   return renderMockIntro();
 }
 
@@ -4857,7 +5008,26 @@ function handleAction(act, el, ev){
     case 'quiz-setup-back': quiz.finished = false; quiz.wrongIds = []; render(); window.scrollTo(0,0); break;
 
     case 'mock-start': startMockExam(); break;
-    case 'mock-show-result': if(mock.finished && mock.paper) renderView(); break;
+    case 'mock-show-result': if(mock.finished && mock.paper){ ui.mockReview = { open:false, filter:'all', page:0 }; renderView(); } break;
+    case 'mock-review-open': if(mock.finished && mock.paper){ ui.mockReview = { open:true, filter:'all', page:0 }; renderView(); window.scrollTo(0,0); } break;
+    case 'mock-review-back': ui.mockReview = { open:false, filter:'all', page:0 }; renderView(); window.scrollTo(0,0); break;
+    case 'mock-review-filter': if(ui.mockReview){ ui.mockReview.open = true; ui.mockReview.filter = el.dataset.filter || 'all'; ui.mockReview.page = 0; renderView(); window.scrollTo(0,0); } break;
+    case 'mock-review-page': if(ui.mockReview){ ui.mockReview.open = true; ui.mockReview.page = Math.max(0, Number(el.dataset.page) || 0); renderView(); window.scrollTo(0,0); } break;
+    case 'mock-review-jump': {
+      const idx = Number(el.dataset.idx);
+      const rows = mockReviewRows();
+      const cur = (ui.mockReview && ui.mockReview.filter) || 'all';
+      let nextFilter = cur;
+      let list = cur === 'all' ? rows : rows.filter(r => r.status === cur);
+      let pos = list.findIndex(r => r.i === idx);
+      if(pos < 0){ nextFilter = 'all'; list = rows; pos = list.findIndex(r => r.i === idx); }
+      if(pos >= 0){
+        ui.mockReview = { open:true, filter: nextFilter, page: Math.floor(pos / 10) };
+        renderView();
+        setTimeout(() => { const target = document.getElementById('mockReviewQ_' + idx); if(target) target.scrollIntoView({ behavior:'smooth', block:'start' }); }, 0);
+      }
+      break;
+    }
     case 'mock-leave': saveMock(); go('dashboard'); toast('模考已暂存，计时仍在进行；从「模考」可继续作答', 'warn'); break;
     case 'mock-toggle-sheet': ui.mockSheetOpen = !ui.mockSheetOpen; renderView(); break;
     case 'mock-jump': ui.mockSheetOpen = false; goMockQuestion(Number(el.dataset.idx)); break;
@@ -4890,7 +5060,7 @@ function handleAction(act, el, ev){
       try{ localStorage.removeItem(ADMIN_SESSION_KEY); }catch(_){}
       clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null;
       cfg.sync = { enabled:false, auto:true, account:activeAccount, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:loadRepoToken(), passphrase:'', salt:'', lastSync:0, lastError:'' };
-      saveConfig(); ui.modal = null; authGateError = ''; authGateContact = false; authGateAccount = activeAccount !== 'local' ? activeAccount : ''; toast('已退出登录，请重新登录后继续使用', 'success'); render(); break;
+      saveConfig(); ui.modal = null; ui.mockReview = { open:false, filter:'all', page:0 }; authGateError = ''; authGateContact = false; authGateAccount = activeAccount !== 'local' ? activeAccount : ''; toast('已退出登录，请重新登录后继续使用', 'success'); render(); break;
     }
     case 'export-json': exportJson(); break;
     case 'pick-import': { const inp = $('#importFile'); if(inp){ inp.value = ''; inp.click(); } break; }
@@ -4898,7 +5068,7 @@ function handleAction(act, el, ev){
     case 'confirm-reset': {
       state = defaultState(); state.resetAt = Date.now();
       saveStateRaw(); scheduleSync(); ui.modal = null;
-      mock = emptyMock(); saveMock(); ui.mockSheetOpen = false;
+      mock = emptyMock(); saveMock(); ui.mockSheetOpen = false; ui.mockReview = { open:false, filter:'all', page:0 };
       toast('已重置当前账号的全部学习进度', 'success'); render(); break;
     }
     case 'confirm-import': { applyImport(); break; }
@@ -4948,7 +5118,7 @@ async function handleSyncLogin(){
     saveStateRaw(); saveConfig();
     syncRuntime.syncing = false;
     quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
-    mock = loadMock(); ui.mockSheetOpen = false; startMockTimer();
+    mock = loadMock(); ui.mockSheetOpen = false; ui.mockReview = { open:false, filter:'all', page:0 }; startMockTimer();
     render();
     toast(out.res.pushed ? `已登录账号 ${name}，并上传最新进度` : `已登录账号 ${name}，云端进度已同步`, 'success');
     reportAdminAccessSafe(activeAccount, cfg.sync && cfg.sync.passphrase);
@@ -5012,7 +5182,7 @@ async function handleGateLogin(){
     saveStateRaw(); saveConfig();
     syncRuntime.syncing = false;
     quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
-    mock = loadMock(); ui.mockSheetOpen = false; startMockTimer();
+    mock = loadMock(); ui.mockSheetOpen = false; ui.mockReview = { open:false, filter:'all', page:0 }; startMockTimer();
     ui.modal = null; authGateError = ''; authGateAccount = '';
     render();
     toast(out.res.pushed ? `已登录账号 ${name}，并上传最新进度` : `已登录账号 ${name}，云端进度已同步`, 'success');
@@ -5213,7 +5383,7 @@ function init(){
       cfg = loadConfig(activeAccount);
       mock = loadMock(); startMockTimer();
       quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
-      ui.modal = null;
+      ui.modal = null; ui.mockReview = { open:false, filter:'all', page:0 };
       render();
     } else if(e.key === accountInfo(activeAccount).stateKey && e.newValue){
       try{
