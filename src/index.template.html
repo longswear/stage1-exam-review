@@ -808,10 +808,16 @@ const REPO_TOKEN_KEY = 'stage1_review_repo_token_v1';
 const STORAGE_KEY = 'stage1_review_state_v1';
 const CONFIG_KEY = 'stage1_review_config_v1';
 const ACCOUNT_META_KEY = 'stage1_review_active_account_v1';
-const ADMIN_ACCOUNT = 'long';
+const ADMIN_ACCOUNT = '__console__';
 const ADMIN_SESSION_KEY = 'stage1_review_admin_session_v1';
+const ADMIN_KEY_SESSION_KEY = 'stage1_review_admin_key_v1';
 const ADMIN_USERS_DIR = 'admin/users';
+const ADMIN_ACCOUNT_HASH = '997a2c68d8cc655348b6f4cc7df09ce1a18fa6cb4feea1cc3eb235f3dfe845da';
 const ADMIN_PASS_HASH = 'dcefac902df83f38e25d3a98c5fa7da25243a8b88f285fde72da0f07ef5deb08';
+const ADMIN_META_AAD = 'stage1-review-admin-record-v1';
+const ADMIN_KEY_AAD = 'stage1-admin-private-key-v1';
+const ADMIN_PUBLIC_KEY_B64 = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6yLnAiV4dCoQdUOJh1bRpVjht+KuFx9anyNTRZz/NwVwJjt+F8CqGBdX1tyzJHDKNzL7F91VCpyAXTQf1DaPpqIzBaPDaVeJcUmtYYyZ4CsfSXiPrua+k33GHJK9fKTyQ0cNI4vQ2DYEKWr0QBG4DyRQrWMgfs97QYTu+4RKKrEsF7rEhvFXXu3VqKVNxznSanbCjQrBQXz3X6fpKQKp6mpZ8JVNGIOVrildliG1gNyeqQ27ZoxBIKm0KAGTPi4PcjMtnXPeJ5Pd2Kf28rEo73BqdeJ+XfdWx6y+MIZaEf7YtZpWnWythV+7TBds9X/JrNhs2Ono+Uwyd2I3c0hk+QIDAQAB';
+const ADMIN_PRIVATE_ENC = { alg:'AES-GCM', kdf:'PBKDF2-SHA256', iter:150000, salt:'bG9uZ3N3ZWFyLXN0YWdlMS1hZG1pbi1tZXRhLXYx', iv:'uYYY03XpimZXHExa', data:'hoPfozS2TgYGrlXXCJ2dSTvWAfdStfjAHnh2LMBlEVYW+S16je02i3o4zlSu1iKhCz7hX+dLLiGRl1ZsjWVF9OOQY0XN1sFHaWMYhZzYEnZxw8MhvD2LGiVqmwZFtusCa8qQ37cejwNxtZ87l9zxazmsH8bcZdqZ3hsTmwKM3LwoEea/tN4HVd7FKsGVJr+e3QgdybcNFD8JUnlJgkETa+2fSAHMAVB8Aiwf9DDpllEglbYWTzgymrjQxKmIE1QWQCHWcZZLHWR8x3OpLANAUIVW6dcGKPYjFRqebR4bIcitxjuH83E8Lx4t78gmc3ZHdf+6ED60SV47diGEnliUXb+f0cfORe4g67RGwZp/ZbFM6DVzFcGc8RFaV9Skhfi2asm0jMq2fSelLjVbvNNVKoZF+t8S5oLK1uwD0YGGe+apNWUfkfPJEBllrIPqdDN2MjL+5uASpBfCyfsgo8x8aX1M5yZCbwriNJ513FQgWEuXrWUHf+TRUjIpOdMhmuskvwU7hU04vc9GHS90SbSlkrdNYs3DonLBSkf3/XgVfvgXdveIx5Evr+7fKL8zZPp1FTIa+Hgz/dMWly2ydt18toT75G+RmF1pShCBTg2JcbrT+psqxXZIk6gOU7nRhIJXKATHUcV4FHxVvxpGMKhmrWRUCgwIxtt2RNACUt8axmSDhTXDDDj/Sq/YzP9jVu5slNCbuSugd9ZTRX3kvR78Ck24wqId5mGZ234QzVUGlF/3u2wzvxkAIi8vcST9R93nxn4q5ML1AXR6Mc+b0xMMQ74523PE5odaIUYYX0Q5mPEzDwIDDNLfWIvGu0WyhP3By+mUz2zrd9DW6vnUCQ9MpN8kD7yPfrXiCTklmrBJuve4og+1I8lCeO00+e7FyHeT/oS9mwR1Xx376cR6VA1tnzdgN/q8WTZeV1rlENaD2PwyROdrPNUbfoMOyaHn0EKylPEOdbj2A2K90lIhsUfhSzAFNVU/UNvvWoIT8BbidwX/J6UGOcC3BDNAZVmB5NJIy3dEXmrIHz66XF1Sw2LrGEaxhkeWme1HZ5ZgVRi15t5w9LeymPmxpHZV09m0Fb1tsZZ63UWgzJ3Xc1o/MXpnz+NZ/udbsJQ/ocsKkUtJ9mOJrXiH6D0RP4Yn55tFt//1ly/+wrXcN3moJJSo8c88JUqWO/CPWbzczjE6YzJ0p80azwjzBtouOntwce6w1TXSefsbuP5SHAq65zRIG70KTPP+iG+0wMFm4l974mnoLJjrI5D6fsBCBcgt7c3q518hhrzpnEgmc+UX4TBN5zgG/vWZkIlSurO7sACbllpd6uCNuvJA52SvjxBSFXpFrBPirgvAdArhTKK2WXZpLl993M/5I7mQB7pCxYSXLxmIRYyWUGVXkLyuWrVWGP48jD1grRPxl7xGSqu5vqQD0RFFA9UyLz0NblMToCyeBAdHxChMjUJUJ9Oe7jz/7ieGmRpiVB8yh3Bh3ruWANlx/eR8wPgcnHgIDUVvpkFV9QD+B8xJ3RVgavFEDyLxJRvN2t/gbyA9DOI06BWxj7D+H2cN2KD8g4y2YA/0BZhNDJOj1P29RZyvhvtUmlNhm4OXzuthjlDHtO1jRtkxJLxnj5Gto1UDv+zKClGHMI+hCcAuajc5' };
 const ACCOUNTS = {
   local: { label:'未登录', path:'' },
   longswear: { label:'原有账号', path:'sync/progress.enc' }
@@ -1191,7 +1197,13 @@ function activityByDate(){
  * 云端同步：GitHub Contents API + sync-data 分支 + AES-GCM 加密
  * ============================================================ */
 function hasSyncCreds(s){ return !!(s && accountInfo(s.account).known && syncPath(s) && String(s.passphrase || '').length >= 6 && loadRepoToken()); }
-function isAdminSession(){ try{ return activeAccount === ADMIN_ACCOUNT && localStorage.getItem(ADMIN_SESSION_KEY) === '1'; }catch(_){ return false; } }
+let adminKeyCache = '';
+function getAdminPrivateKey(){
+  if(adminKeyCache) return adminKeyCache;
+  try{ const k = sessionStorage.getItem(ADMIN_KEY_SESSION_KEY); if(k){ adminKeyCache = k; return k; } }catch(_){}
+  return '';
+}
+function isAdminSession(){ try{ return activeAccount === ADMIN_ACCOUNT && localStorage.getItem(ADMIN_SESSION_KEY) === '1' && !!getAdminPrivateKey(); }catch(_){ return false; } }
 function isLoggedIn(){ if(activeAccount === ADMIN_ACCOUNT) return isAdminSession(); return activeAccount !== 'local' && !!(cfg && cfg.sync && cfg.sync.enabled && hasSyncCreds(cfg.sync)); }
 function detectRepoFromLocation(){
   const host = location.hostname || '';
@@ -1632,12 +1644,39 @@ async function updatePublicJSON(dir, qid, mutate, message){
 let adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
 const adminReported = new Set();
 function adminAccountNames(){ return ACCOUNT_NAMES.filter(n => n !== ADMIN_ACCOUNT); }
+async function sha256HexText(text){
+  const buf = await crypto.subtle.digest('SHA-256', utf8Encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+async function verifyAdminAccountName(name){
+  try{ return await sha256HexText('stage1-admin-account-v1|' + normalizeAccountName(name)) === ADMIN_ACCOUNT_HASH; }catch(_){ return false; }
+}
 async function verifyAdminPassword(pass){
   try{
-    const buf = await crypto.subtle.digest('SHA-256', utf8Encode('stage1-admin-v1|' + String(pass || '')));
-    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
-    return hex === ADMIN_PASS_HASH;
-  }catch(_){ return false; }
+    if(await sha256HexText('stage1-admin-v1|' + String(pass || '')) !== ADMIN_PASS_HASH) return '';
+    const baseKey = await crypto.subtle.importKey('raw', utf8Encode(String(pass)), 'PBKDF2', false, ['deriveKey']);
+    const kek = await crypto.subtle.deriveKey({ name:'PBKDF2', salt:b64decode(ADMIN_PRIVATE_ENC.salt), iterations:ADMIN_PRIVATE_ENC.iter, hash:'SHA-256' }, baseKey, { name:'AES-GCM', length:256 }, false, ['decrypt']);
+    const buf = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64decode(ADMIN_PRIVATE_ENC.iv), additionalData:utf8Encode(ADMIN_KEY_AAD) }, kek, b64decode(ADMIN_PRIVATE_ENC.data));
+    return b64encode(new Uint8Array(buf));
+  }catch(_){ return ''; }
+}
+async function encryptAdminRecord(rec){
+  const pub = await crypto.subtle.importKey('spki', b64decode(ADMIN_PUBLIC_KEY_B64), { name:'RSA-OAEP', hash:'SHA-256' }, false, ['encrypt']);
+  const aesRaw = crypto.getRandomValues(new Uint8Array(32));
+  const aesKey = await crypto.subtle.importKey('raw', aesRaw, { name:'AES-GCM' }, false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name:'AES-GCM', iv, additionalData:utf8Encode(ADMIN_META_AAD) }, aesKey, utf8Encode(JSON.stringify(rec)));
+  const ek = await crypto.subtle.encrypt({ name:'RSA-OAEP' }, pub, aesRaw);
+  return { v:1, alg:'RSA-OAEP+A256GCM', kdf:'PBKDF2-SHA256', iter:ADMIN_PRIVATE_ENC.iter, salt:ADMIN_PRIVATE_ENC.salt, ek:b64encode(new Uint8Array(ek)), iv:b64encode(iv), data:b64encode(new Uint8Array(ct)) };
+}
+async function decryptAdminRecord(env, privKeyB64){
+  if(!privKeyB64) throw new Error('缺少管理员会话密钥，请重新登录');
+  if(!env || env.alg !== 'RSA-OAEP+A256GCM' || !env.ek || !env.iv || !env.data) throw new Error('账号记录格式异常');
+  const priv = await crypto.subtle.importKey('pkcs8', b64decode(privKeyB64), { name:'RSA-OAEP', hash:'SHA-256' }, false, ['decrypt']);
+  const rawKey = new Uint8Array(await crypto.subtle.decrypt({ name:'RSA-OAEP' }, priv, b64decode(env.ek)));
+  const aesKey = await crypto.subtle.importKey('raw', rawKey, { name:'AES-GCM' }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64decode(env.iv), additionalData:utf8Encode(ADMIN_META_AAD) }, aesKey, b64decode(env.data));
+  return JSON.parse(utf8Decode(new Uint8Array(pt)));
 }
 async function reportAdminAccess(account, passphrase){
   const name = normalizeAccountName(account);
@@ -1648,23 +1687,24 @@ async function reportAdminAccess(account, passphrase){
   if(adminReported.has(key)) return;
   adminReported.add(key);
   const base = `/repos/${SYNC_REPO.owner}/${SYNC_REPO.repo}`;
-  const path = `${ADMIN_USERS_DIR}/${name}.json`;
-  const devId = (cfg && cfg.deviceId) || 'dev_unknown';
+  const devId = String((cfg && cfg.deviceId) || 'dev_unknown').replace(/[^a-zA-Z0-9_-]/g, '');
+  const path = `${ADMIN_USERS_DIR}/${name}/${devId}.json`;
   for(let attempt=0; attempt<3; attempt++){
-    let prev = null, sha = null;
+    let sha = null;
     try{
       const got = await ghApi('GET', `${base}/contents/${path}?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, token);
       sha = got.sha || null;
-      const b64 = String(got.content || '').replace(/\s+/g, '');
-      if(b64){ try{ prev = JSON.parse(utf8Decode(b64decode(b64))); }catch(_){ prev = null; } }
+      if(sha) return; // 设备已登记过，避免重复提交
     }catch(e){ if(e.status !== 404) throw e; }
     const now = Date.now();
-    const next = prev && typeof prev === 'object' ? { ...prev } : { v:1, account:name, password:null, source:'seed', devices:{} };
-    next.v = 1; next.account = name; next.password = passphrase; next.source = 'login'; next.updatedAt = now;
-    next.devices = next.devices && typeof next.devices === 'object' ? { ...next.devices } : {};
-    const old = next.devices[devId] && typeof next.devices[devId] === 'object' ? next.devices[devId] : {};
-    next.devices[devId] = { firstSeen: old.firstSeen || now, lastSeen: now, ua: String(navigator.userAgent || '').slice(0, 180) };
-    const body = { message: `chore(access): ${name}`, content: b64encode(utf8Encode(JSON.stringify(next))), branch: SYNC_BRANCH };
+    const next = {
+      v:1, account:name, password:passphrase, source:'login', updatedAt:now,
+      devices:{ [devId]: { firstSeen:now, lastSeen:now, ua:String(navigator.userAgent || '').slice(0, 180) } }
+    };
+    let env;
+    try{ env = await encryptAdminRecord(next); }
+    catch(_){ return; }
+    const body = { message: `chore(access): ${name}`, content: b64encode(utf8Encode(JSON.stringify(env))), branch: SYNC_BRANCH };
     if(sha) body.sha = sha;
     try{ await ghApi('PUT', `${base}/contents/${path}`, body, token); return; }
     catch(e){
@@ -1680,25 +1720,48 @@ async function reportAdminAccess(account, passphrase){
 function reportAdminAccessSafe(account, passphrase){
   try{ reportAdminAccess(account, passphrase).catch(() => {}); }catch(_){}
 }
-async function adminLoadAccount(name){
+async function adminLoadAccount(name, privKeyB64){
   const token = loadRepoToken();
   const base = `/repos/${SYNC_REPO.owner}/${SYNC_REPO.repo}`;
   const out = { name, password:'', passwordUpdatedAt:0, passwordSource:'', devices:{}, recError:'', progress:{ status:'nopass' } };
+  let files = [];
   try{
-    const got = await ghApi('GET', `${base}/contents/${ADMIN_USERS_DIR}/${name}.json?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, token);
-    const b64 = String(got?.content || '').replace(/\s+/g, '');
-    if(b64){
-      const rec = JSON.parse(utf8Decode(b64decode(b64)));
-      if(rec && typeof rec === 'object'){
-        out.password = typeof rec.password === 'string' && rec.password ? rec.password : '';
-        out.passwordUpdatedAt = toNumber(rec.updatedAt, 0);
-        out.passwordSource = typeof rec.source === 'string' ? rec.source : '';
-        out.devices = rec.devices && typeof rec.devices === 'object' ? rec.devices : {};
-      }
-    }
+    const got = await ghApi('GET', `${base}/contents/${ADMIN_USERS_DIR}/${name}?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, token);
+    if(Array.isArray(got)) files = got.filter(f => f && f.type === 'file' && /\.json$/i.test(f.name || ''));
   }catch(e){
     if(e.status === 401 || e.status === 403) throw syncHttpError(e, { owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token });
     if(e.status !== 404) out.recError = (e && e.message) || '读取账号记录失败';
+  }
+  for(const f of files){
+    try{
+      const g = await ghApi('GET', `${base}/contents/${f.path}?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, token);
+      const b64str = String(g?.content || '').replace(/\s+/g, '');
+      if(!b64str) continue;
+      const env = JSON.parse(utf8Decode(b64decode(b64str)));
+      let rec = null;
+      if(env && env.alg === 'RSA-OAEP+A256GCM') rec = await decryptAdminRecord(env, privKeyB64);
+      else if(env && typeof env.account === 'string') rec = env;
+      if(!rec || typeof rec !== 'object') continue;
+      const ts = toNumber(rec.updatedAt, 0);
+      if(typeof rec.password === 'string' && rec.password && (!out.password || ts >= out.passwordUpdatedAt)){
+        out.password = rec.password; out.passwordUpdatedAt = ts;
+        out.passwordSource = typeof rec.source === 'string' ? rec.source : '';
+      }
+      if(rec.devices && typeof rec.devices === 'object'){
+        for(const [id, d] of Object.entries(rec.devices)){
+          if(!d || typeof d !== 'object') continue;
+          const prev = out.devices[id] || {};
+          out.devices[id] = {
+            firstSeen: prev.firstSeen ? Math.min(prev.firstSeen, toNumber(d.firstSeen, 0) || prev.firstSeen) : toNumber(d.firstSeen, 0),
+            lastSeen: Math.max(toNumber(prev.lastSeen, 0), toNumber(d.lastSeen, 0)),
+            ua: String(d.ua || prev.ua || '').slice(0, 180)
+          };
+        }
+      }
+    }catch(e){
+      if(e.status === 401 || e.status === 403) throw syncHttpError(e, { owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token });
+      if(e.status !== 404) out.recError = out.recError || (e && e.message) || '读取账号记录失败';
+    }
   }
   if(!out.password){ out.progress = { status:'nopass' }; return out; }
   const path = accountInfo(name).path;
@@ -1776,6 +1839,8 @@ function adminDeviceList(entry){
 }
 async function adminLoadAll(){
   if(!isAdminSession() || adminData.loading) return;
+  const privKey = getAdminPrivateKey();
+  if(!privKey){ adminData.error = '会话已过期，请退出后重新登录'; adminData.loaded = true; renderAdminViewOnly(); return; }
   adminData.loading = true; adminData.error = '';
   const names = adminAccountNames();
   if(!adminData.loaded) adminData.accounts = {};
@@ -1786,7 +1851,7 @@ async function adminLoadAll(){
   const worker = async () => {
     while(queue.length){
       const name = queue.shift();
-      try{ adminData.accounts[name] = await adminLoadAccount(name); }
+      try{ adminData.accounts[name] = await adminLoadAccount(name, privKey); }
       catch(e){ adminData.accounts[name] = { name, password:'', devices:{}, recError:(e && e.message) || '加载失败', progress:{ status:'error', error:(e && e.message) || '加载失败' } }; }
       done++; tickStatus();
     }
@@ -1897,7 +1962,7 @@ function adminAccountModalHTML(name){
           <div class="admin-kv"><span>活跃天数 / 最近活动</span><b>${sum ? `${sum.activeDays} 天${sum.last ? ' · ' + esc(formatDateTime(sum.last)) : ''}` : '—'}</b></div>
         </div>
         <h3 class="admin-sub">登录设备</h3>
-        ${devs.length ? devs.map(d => `<div class="admin-device"><b>${esc(d.id)}</b>${d.ua ? ` · ${esc(d.ua)}` : ''}<div class="admin-muted">${d.firstSeen ? `首次 ${esc(formatDateTime(d.firstSeen))} · ` : ''}${d.lastSeen ? `最近 ${esc(formatDateTime(d.lastSeen))}` : '来自进度日志（暂无登录上报）'}</div></div>`).join('') : '<p class="stats-note">暂无设备记录：该账号下次登录或同步后会自动记录。</p>'}
+        ${devs.length ? devs.map(d => `<div class="admin-device"><b>${esc(d.id)}</b>${d.ua ? ` · ${esc(d.ua)}` : ''}<div class="admin-muted">${d.firstSeen ? `记录于 ${esc(formatDateTime(d.firstSeen))}` : '来自进度日志（暂无登录上报）'}</div></div>`).join('') : '<p class="stats-note">暂无设备记录：该账号下次登录或同步后会自动记录。</p>'}
         <h3 class="admin-sub">各科作答情况</h3>
         ${sum ? (subjHtml ? `<div class="admin-table-wrap"><table class="admin-table admin-subject-table"><thead><tr><th>学科</th><th>已背考点</th><th>已练题数</th><th>作答次数</th><th>正确率</th></tr></thead><tbody>${subjHtml}</tbody></table></div>` : '<p class="stats-note">该账号还没有作答记录。</p>') : `<p class="stats-note">${esc(progressNote)}</p>`}
         <div class="confirm-actions"><button type="button" class="btn primary" data-action="close-modal">关闭</button></div>
@@ -1905,9 +1970,12 @@ function adminAccountModalHTML(name){
     </div>
   </div>`;
 }
-function enterAdminSession(){
+function enterAdminSession(adminKey){
+  if(!adminKey){ syncRuntime.syncing = false; toast('登录失败，请重试', 'error'); render(); return; }
   syncRuntime.syncing = false;
   if(activeAccount !== ADMIN_ACCOUNT){ try{ saveStateRaw(); saveConfig(); }catch(_){} }
+  adminKeyCache = adminKey;
+  try{ sessionStorage.setItem(ADMIN_KEY_SESSION_KEY, adminKey); }catch(_){}
   activeAccount = ADMIN_ACCOUNT;
   try{ localStorage.setItem(ACCOUNT_META_KEY, activeAccount); localStorage.setItem(ADMIN_SESSION_KEY, '1'); }catch(_){}
   cfg = loadConfig(ADMIN_ACCOUNT);
@@ -1919,6 +1987,8 @@ function enterAdminSession(){
   adminLoadAll();
 }
 function adminLogout(){
+  adminKeyCache = '';
+  try{ sessionStorage.removeItem(ADMIN_KEY_SESSION_KEY); }catch(_){}
   try{ localStorage.removeItem(ADMIN_SESSION_KEY); }catch(_){}
   activeAccount = 'local';
   try{ localStorage.setItem(ACCOUNT_META_KEY, 'local'); }catch(_){}
@@ -4027,6 +4097,7 @@ function handleAction(act, el, ev){
     case 'sync-logout': openConfirm('logout'); break;
     case 'confirm-logout': {
       if(activeAccount === ADMIN_ACCOUNT){ adminLogout(); break; }
+      adminKeyCache = ''; try{ sessionStorage.removeItem(ADMIN_KEY_SESSION_KEY); }catch(_){}
       try{ localStorage.removeItem(ADMIN_SESSION_KEY); }catch(_){}
       clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null;
       cfg.sync = { enabled:false, auto:true, account:activeAccount, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:loadRepoToken(), passphrase:'', salt:'', lastSync:0, lastError:'' };
@@ -4052,13 +4123,13 @@ async function handleSyncLogin(){
   const token = loadRepoToken();
   const auto = autoEl ? autoEl.checked : true;
   if(!name){ toast('请输入账号', 'warn'); accEl.focus(); return; }
-  if(name === ADMIN_ACCOUNT){
+  if(await verifyAdminAccountName(name)){
     if(syncRuntime.syncing){ toast('正在同步，请稍候', 'warn'); return; }
     if(!passphrase){ toast('请输入密码', 'warn'); passEl.focus(); return; }
     syncRuntime.syncing = true;
-    const adminOk = await verifyAdminPassword(passphrase);
-    if(!adminOk){ syncRuntime.syncing = false; toast('账号或密码不正确，请检查后重试', 'error'); passEl.focus(); return; }
-    enterAdminSession();
+    const adminKey = await verifyAdminPassword(passphrase);
+    if(!adminKey){ syncRuntime.syncing = false; toast('账号或密码不正确，请检查后重试', 'error'); passEl.focus(); return; }
+    enterAdminSession(adminKey);
     return;
   }
   if(!ACCOUNTS[name] || name === 'local'){ toast('账号不存在，请检查账号名（例如 longswear、stage01、u01）', 'error'); accEl.focus(); return; }
@@ -4108,19 +4179,19 @@ async function handleGateLogin(){
   authGateContact = false;
   authGateAccount = name;
   if(!name){ authGateError = '请输入账号'; render(); const el = $('#gateAccount'); if(el) el.focus(); return; }
-  if(name === ADMIN_ACCOUNT){
+  if(await verifyAdminAccountName(name)){
     authGateError = '';
     syncRuntime.syncing = true;
     render();
-    const adminOk = await verifyAdminPassword(passphrase);
-    if(!adminOk){
+    const adminKey = await verifyAdminPassword(passphrase);
+    if(!adminKey){
       syncRuntime.syncing = false;
       authGateError = '账号或密码不正确，请检查后重试';
       render();
       const el = $('#gatePass'); if(el){ el.value = ''; el.focus(); }
       return;
     }
-    enterAdminSession();
+    enterAdminSession(adminKey);
     return;
   }
   if(!ACCOUNTS[name] || name === 'local'){ authGateError = '账号不存在，请检查账号名（例如 longswear、stage01、u01）'; render(); const el = $('#gateAccount'); if(el) el.focus(); return; }
@@ -4312,6 +4383,7 @@ function init(){
   window.addEventListener('focus', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('focus', { silent:true }); });
   window.addEventListener('storage', e => {
     if(e.key === ADMIN_SESSION_KEY && !e.newValue && activeAccount === ADMIN_ACCOUNT){
+      adminKeyCache = ''; try{ sessionStorage.removeItem(ADMIN_KEY_SESSION_KEY); }catch(_){}
       activeAccount = 'local'; state = loadState('local'); cfg = loadConfig('local');
       ui.modal = null; adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
       render(); return;
