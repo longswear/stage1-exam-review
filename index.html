@@ -740,6 +740,32 @@ body.auth-locked{overflow:hidden}
 .admin-device{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:12px;line-height:1.55;word-break:break-all;background:#faf7ef}
 .admin-subject-table{font-size:12.5px}
 .admin-subject-table th,.admin-subject-table td{white-space:normal;padding:8px 9px}
+.admin-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.admin-tab{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.admin-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.admin-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.admin-tools input[type="search"],.admin-tools select,.admin-input,textarea.admin-input{font-family:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-height:36px}
+.admin-tools input[type="search"]{flex:1 1 180px;min-width:140px;max-width:280px}
+.admin-tools select{flex:0 1 auto;max-width:190px}
+.admin-tools .btn{width:auto}
+.admin-field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--muted);min-width:0}
+.admin-field input,.admin-field select,.admin-field textarea{font-family:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
+.admin-field textarea{resize:vertical;min-height:84px;line-height:1.65}
+.admin-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 4px}
+.admin-form-grid .full{grid-column:1/-1}
+.admin-correction{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-top:9px;background:#faf7ef}
+.admin-correction-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin-bottom:5px}
+.admin-correction-text{font-size:13px;line-height:1.65;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.admin-correction details{margin-top:7px;font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+.admin-correction summary{cursor:pointer;color:var(--muted);font-weight:600}
+.admin-correction .opt-list{margin:5px 0 0;padding-left:18px}
+.admin-disable-note{font-size:12px;color:#993d2a;font-weight:600}
+.site-ann{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;background:#fff8e8;border:1px solid #e7d6ad;border-radius:14px;padding:11px 14px;margin-bottom:16px;font-size:13px;line-height:1.65;color:#5b4b25}
+.site-ann-main{display:flex;gap:8px;align-items:flex-start;min-width:0;word-break:break-word}
+.site-ann-main span{white-space:pre-wrap}
+.site-ann-main svg{flex:0 0 auto;margin-top:2px}
+.site-ann-close{border:0;background:transparent;color:#8a764d;cursor:pointer;padding:2px;border-radius:6px;flex:0 0 auto}
+.admin-empty{padding:18px 8px;text-align:center;color:var(--muted);font-size:13px}
 @media (max-width:1100px){.admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:960px){
   body.admin-mode .sidebar{display:none}
@@ -753,6 +779,7 @@ body.auth-locked{overflow:hidden}
   .admin-panel{padding:14px 13px}
   .admin-table{font-size:12px}
   .admin-table th,.admin-table td{padding:8px 9px}
+  .admin-form-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -812,10 +839,15 @@ const ADMIN_ACCOUNT = '__console__';
 const ADMIN_SESSION_KEY = 'stage1_review_admin_session_v1';
 const ADMIN_KEY_SESSION_KEY = 'stage1_review_admin_key_v1';
 const ADMIN_USERS_DIR = 'admin/users';
+const ADMIN_STATUS_PREFIX = 'status_';
+const ADMIN_STATUS_CACHE_KEY = 'stage1_review_status_report_v1';
 const ADMIN_ACCOUNT_HASH = '997a2c68d8cc655348b6f4cc7df09ce1a18fa6cb4feea1cc3eb235f3dfe845da';
 const ADMIN_PASS_HASH = 'dcefac902df83f38e25d3a98c5fa7da25243a8b88f285fde72da0f07ef5deb08';
 const ADMIN_META_AAD = 'stage1-review-admin-record-v1';
 const ADMIN_KEY_AAD = 'stage1-admin-private-key-v1';
+const SITE_ACCOUNTS_PATH = 'site/accounts.json';
+const SITE_ANNOUNCEMENT_PATH = 'site/announcement.json';
+const ACCOUNT_NAME_RE = /^[a-z0-9][a-z0-9_-]{1,23}$/;
 const ADMIN_PUBLIC_KEY_B64 = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6yLnAiV4dCoQdUOJh1bRpVjht+KuFx9anyNTRZz/NwVwJjt+F8CqGBdX1tyzJHDKNzL7F91VCpyAXTQf1DaPpqIzBaPDaVeJcUmtYYyZ4CsfSXiPrua+k33GHJK9fKTyQ0cNI4vQ2DYEKWr0QBG4DyRQrWMgfs97QYTu+4RKKrEsF7rEhvFXXu3VqKVNxznSanbCjQrBQXz3X6fpKQKp6mpZ8JVNGIOVrildliG1gNyeqQ27ZoxBIKm0KAGTPi4PcjMtnXPeJ5Pd2Kf28rEo73BqdeJ+XfdWx6y+MIZaEf7YtZpWnWythV+7TBds9X/JrNhs2Ono+Uwyd2I3c0hk+QIDAQAB';
 const ADMIN_PRIVATE_ENC = { alg:'AES-GCM', kdf:'PBKDF2-SHA256', iter:150000, salt:'bG9uZ3N3ZWFyLXN0YWdlMS1hZG1pbi1tZXRhLXYx', iv:'uYYY03XpimZXHExa', data:'hoPfozS2TgYGrlXXCJ2dSTvWAfdStfjAHnh2LMBlEVYW+S16je02i3o4zlSu1iKhCz7hX+dLLiGRl1ZsjWVF9OOQY0XN1sFHaWMYhZzYEnZxw8MhvD2LGiVqmwZFtusCa8qQ37cejwNxtZ87l9zxazmsH8bcZdqZ3hsTmwKM3LwoEea/tN4HVd7FKsGVJr+e3QgdybcNFD8JUnlJgkETa+2fSAHMAVB8Aiwf9DDpllEglbYWTzgymrjQxKmIE1QWQCHWcZZLHWR8x3OpLANAUIVW6dcGKPYjFRqebR4bIcitxjuH83E8Lx4t78gmc3ZHdf+6ED60SV47diGEnliUXb+f0cfORe4g67RGwZp/ZbFM6DVzFcGc8RFaV9Skhfi2asm0jMq2fSelLjVbvNNVKoZF+t8S5oLK1uwD0YGGe+apNWUfkfPJEBllrIPqdDN2MjL+5uASpBfCyfsgo8x8aX1M5yZCbwriNJ513FQgWEuXrWUHf+TRUjIpOdMhmuskvwU7hU04vc9GHS90SbSlkrdNYs3DonLBSkf3/XgVfvgXdveIx5Evr+7fKL8zZPp1FTIa+Hgz/dMWly2ydt18toT75G+RmF1pShCBTg2JcbrT+psqxXZIk6gOU7nRhIJXKATHUcV4FHxVvxpGMKhmrWRUCgwIxtt2RNACUt8axmSDhTXDDDj/Sq/YzP9jVu5slNCbuSugd9ZTRX3kvR78Ck24wqId5mGZ234QzVUGlF/3u2wzvxkAIi8vcST9R93nxn4q5ML1AXR6Mc+b0xMMQ74523PE5odaIUYYX0Q5mPEzDwIDDNLfWIvGu0WyhP3By+mUz2zrd9DW6vnUCQ9MpN8kD7yPfrXiCTklmrBJuve4og+1I8lCeO00+e7FyHeT/oS9mwR1Xx376cR6VA1tnzdgN/q8WTZeV1rlENaD2PwyROdrPNUbfoMOyaHn0EKylPEOdbj2A2K90lIhsUfhSzAFNVU/UNvvWoIT8BbidwX/J6UGOcC3BDNAZVmB5NJIy3dEXmrIHz66XF1Sw2LrGEaxhkeWme1HZ5ZgVRi15t5w9LeymPmxpHZV09m0Fb1tsZZ63UWgzJ3Xc1o/MXpnz+NZ/udbsJQ/ocsKkUtJ9mOJrXiH6D0RP4Yn55tFt//1ly/+wrXcN3moJJSo8c88JUqWO/CPWbzczjE6YzJ0p80azwjzBtouOntwce6w1TXSefsbuP5SHAq65zRIG70KTPP+iG+0wMFm4l974mnoLJjrI5D6fsBCBcgt7c3q518hhrzpnEgmc+UX4TBN5zgG/vWZkIlSurO7sACbllpd6uCNuvJA52SvjxBSFXpFrBPirgvAdArhTKK2WXZpLl993M/5I7mQB7pCxYSXLxmIRYyWUGVXkLyuWrVWGP48jD1grRPxl7xGSqu5vqQD0RFFA9UyLz0NblMToCyeBAdHxChMjUJUJ9Oe7jz/7ieGmRpiVB8yh3Bh3ruWANlx/eR8wPgcnHgIDUVvpkFV9QD+B8xJ3RVgavFEDyLxJRvN2t/gbyA9DOI06BWxj7D+H2cN2KD8g4y2YA/0BZhNDJOj1P29RZyvhvtUmlNhm4OXzuthjlDHtO1jRtkxJLxnj5Gto1UDv+zKClGHMI+hCcAuajc5' };
 const ACCOUNTS = {
@@ -831,13 +863,45 @@ function configKeyFor(name){ return name === 'longswear' ? CONFIG_KEY : name ===
 function accountInfo(name){
   const k = normalizeAccountName(name) || 'local';
   const meta = ACCOUNTS[k] || { label:'本机', path:'' };
-  return { name:k, label:meta.label, path:meta.path, stateKey:stateKeyFor(k), configKey:configKeyFor(k), known:!!ACCOUNTS[k] && k !== 'local' };
+  return { name:k, label:meta.label, path:meta.path, stateKey:stateKeyFor(k), configKey:configKeyFor(k), disabled:!!meta.disabled, known:!!ACCOUNTS[k] && k !== 'local' };
+}
+function accountNameValid(v){ return ACCOUNT_NAME_RE.test(String(v || '')); }
+let accountRegistry = { loaded:false, loading:null, data:{ v:1, accounts:{} } };
+function applyAccountRegistry(reg){
+  const list = reg && reg.accounts && typeof reg.accounts === 'object' ? reg.accounts : {};
+  for(const [rawName, meta] of Object.entries(list)){
+    const name = normalizeAccountName(rawName);
+    if(!accountNameValid(name) || !meta || typeof meta !== 'object') continue;
+    const path = String(meta.path || '').replace(/^\/+/, '');
+    if(!/^sync\/[A-Za-z0-9_./-]+\.enc$/.test(path) || path.includes('..')) continue;
+    const existing = ACCOUNTS[name] || { label:'账号 ' + name, path };
+    ACCOUNTS[name] = { ...existing, label: String(meta.label || existing.label || ('账号 ' + name)).slice(0,40), path, disabled:!!meta.disabled, dynamic: existing.dynamic === true, createdAt:toNumber(meta.createdAt, 0) };
+  }
+}
+async function loadAccountRegistry(force=false){
+  if(accountRegistry.loading) return accountRegistry.loading;
+  if(accountRegistry.loaded && !force) return accountRegistry.data;
+  accountRegistry.loading = (async () => {
+    let data = accountRegistry.data || { v:1, accounts:{} };
+    try{
+      const got = await ghApi('GET', `/repos/${SYNC_REPO.owner}/${SYNC_REPO.repo}/contents/${SITE_ACCOUNTS_PATH}?ref=${encodeURIComponent(SYNC_BRANCH)}&t=${Date.now()}`, null, loadRepoToken());
+      const b64 = String(got?.content || '').replace(/\s+/g, '');
+      if(b64){
+        const parsed = JSON.parse(utf8Decode(b64decode(b64)));
+        if(parsed && parsed.accounts && typeof parsed.accounts === 'object') data = parsed;
+      }
+    }catch(e){ if(e && e.status !== 404) console.warn('账号列表读取失败', e); }
+    accountRegistry.data = data; applyAccountRegistry(data); accountRegistry.loaded = true;
+    return data;
+  })();
+  try{ return await accountRegistry.loading; } finally { accountRegistry.loading = null; }
 }
 function loadActiveAccount(){
   try{
     const v = normalizeAccountName(localStorage.getItem(ACCOUNT_META_KEY));
     if(v === ADMIN_ACCOUNT) return v;
     if(ACCOUNTS[v]) return v;
+    if(accountNameValid(v)) return v;
     if(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(CONFIG_KEY)) return 'longswear';
   }catch(_){}
   return 'longswear';
@@ -1196,7 +1260,7 @@ function activityByDate(){
 /* ============================================================
  * 云端同步：GitHub Contents API + sync-data 分支 + AES-GCM 加密
  * ============================================================ */
-function hasSyncCreds(s){ return !!(s && accountInfo(s.account).known && syncPath(s) && String(s.passphrase || '').length >= 6 && loadRepoToken()); }
+function hasSyncCreds(s){ return !!(s && accountInfo(s.account).known && !accountInfo(s.account).disabled && syncPath(s) && String(s.passphrase || '').length >= 6 && loadRepoToken()); }
 let adminKeyCache = '';
 function getAdminPrivateKey(){
   if(adminKeyCache) return adminKeyCache;
@@ -1524,6 +1588,7 @@ async function doSync(reason='auto', options={}){
     if(reason === 'manual') toast(res.pushed ? '同步完成，已上传最新进度' : '同步完成，云端已是最新', 'success');
     else if(changed && reason === 'load') toast('已同步云端进度', 'success');
     reportAdminAccessSafe(activeAccount, cfg.sync && cfg.sync.passphrase);
+    reportAdminSyncStatusSafe(activeAccount, { lastSyncAt:Date.now() });
     return { ok:true, ...res, changed };
   }catch(err){
     syncRuntime.syncing = false;
@@ -1533,6 +1598,7 @@ async function doSync(reason='auto', options={}){
       err.code = 'CONFLICT';
     }
     cfg.sync.lastError = msg; saveConfig();
+    reportAdminSyncStatusSafe(activeAccount, { lastError:msg, lastErrorAt:Date.now(), lastSyncAt:cfg.sync.lastSync || 0 });
     renderSidebar(); renderTopbar(); refreshSettingsSyncUI();
     if(!silent || reason === 'manual') toast(msg, 'error');
     return { ok:false, error:msg };
@@ -1642,8 +1708,18 @@ async function updatePublicJSON(dir, qid, mutate, message){
 }
 /* ---------- 内部数据查看：账号、设备与进度（无公开入口） ---------- */
 let adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
+let adminUi = { tab:'accounts', q:'', sort:'name_asc', filter:'all' };
+let adminCorrections = { loading:false, loaded:false, error:'', items:[], ts:0 };
+let adminAnnouncement = { loading:false, loaded:false, error:'', active:false, text:'', id:'', updatedAt:0, sha:'' };
+let siteAnnouncement = { loading:null, loaded:false, data:null };
+function resetAdminState(){
+  adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
+  adminUi = { tab:'accounts', q:'', sort:'name_asc', filter:'all' };
+  adminCorrections = { loading:false, loaded:false, error:'', items:[], ts:0 };
+  adminAnnouncement = { loading:false, loaded:false, error:'', active:false, text:'', id:'', updatedAt:0, sha:'' };
+}
 const adminReported = new Set();
-function adminAccountNames(){ return ACCOUNT_NAMES.filter(n => n !== ADMIN_ACCOUNT); }
+function adminAccountNames(){ return Object.keys(ACCOUNTS).filter(n => n !== 'local' && n !== ADMIN_ACCOUNT); }
 async function sha256HexText(text){
   const buf = await crypto.subtle.digest('SHA-256', utf8Encode(text));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
@@ -1720,10 +1796,48 @@ async function reportAdminAccess(account, passphrase){
 function reportAdminAccessSafe(account, passphrase){
   try{ reportAdminAccess(account, passphrase).catch(() => {}); }catch(_){}
 }
+async function reportAdminSyncStatus(account, info={}){
+  const name = normalizeAccountName(account);
+  if(!name || name === 'local' || name === ADMIN_ACCOUNT || !accountInfo(name).known) return false;
+  const token = loadRepoToken(); if(!token) return false;
+  const devId = String((cfg && cfg.deviceId) || 'dev_unknown').replace(/[^a-zA-Z0-9_-]/g, '');
+  const now = Date.now();
+  let cache = {};
+  try{ cache = JSON.parse(localStorage.getItem(ADMIN_STATUS_CACHE_KEY) || '{}') || {}; }catch(_){ cache = {}; }
+  const prev = cache[name] || {};
+  const errorText = info.lastError ? String(info.lastError).slice(0, 240) : '';
+  const lastSyncAt = toNumber(info.lastSyncAt, 0) || toNumber(prev.lastSyncAt, 0);
+  const STATUS_INTERVAL = 30 * 60 * 1000;
+  if(!errorText){
+    if(prev.lastAt && now - prev.lastAt < STATUS_INTERVAL && !prev.lastError) return false;
+  } else {
+    if(prev.lastError === errorText && prev.lastErrorAt && now - prev.lastErrorAt < 10 * 60 * 1000) return false;
+  }
+  const base = `/repos/${SYNC_REPO.owner}/${SYNC_REPO.repo}`;
+  const path = `${ADMIN_USERS_DIR}/${name}/${ADMIN_STATUS_PREFIX}${devId}.json`;
+  let sha = null;
+  try{
+    const got = await ghApi('GET', `${base}/contents/${path}?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, token);
+    sha = got.sha || null;
+  }catch(e){ if(e.status !== 404) throw e; }
+  const rec = { v:1, account:name, deviceId:devId, lastSyncAt, lastError:errorText, lastErrorAt:info.lastErrorAt || (errorText ? now : 0), updatedAt:now, ua:String(navigator.userAgent || '').slice(0, 180) };
+  const env = await encryptAdminRecord(rec);
+  const body = { message:`chore(sync): status ${name}`, content:b64encode(utf8Encode(JSON.stringify(env))), branch:SYNC_BRANCH };
+  if(sha) body.sha = sha;
+  try{
+    await ghApi('PUT', `${base}/contents/${path}`, body, token);
+    cache[name] = { lastAt:now, lastError:errorText, lastErrorAt:rec.lastErrorAt, lastSyncAt };
+    try{ localStorage.setItem(ADMIN_STATUS_CACHE_KEY, JSON.stringify(cache)); }catch(_){}
+    return true;
+  }catch(e){ if(e && (e.status === 409 || e.status === 422)) return false; throw e; }
+}
+function reportAdminSyncStatusSafe(account, info){
+  try{ reportAdminSyncStatus(account, info).catch(() => {}); }catch(_){}
+}
 async function adminLoadAccount(name, privKeyB64){
   const token = loadRepoToken();
   const base = `/repos/${SYNC_REPO.owner}/${SYNC_REPO.repo}`;
-  const out = { name, password:'', passwordUpdatedAt:0, passwordSource:'', devices:{}, recError:'', progress:{ status:'nopass' } };
+  const out = { name, password:'', passwordUpdatedAt:0, passwordSource:'', devices:{}, recError:'', progress:{ status:'nopass' }, lastSyncAt:0, syncStatuses:{}, syncErrors:[], disabled:!!accountInfo(name).disabled, dynamic:!!accountInfo(name).dynamic };
   let files = [];
   try{
     const got = await ghApi('GET', `${base}/contents/${ADMIN_USERS_DIR}/${name}?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, token);
@@ -1743,6 +1857,14 @@ async function adminLoadAccount(name, privKeyB64){
       else if(env && typeof env.account === 'string') rec = env;
       if(!rec || typeof rec !== 'object') continue;
       const ts = toNumber(rec.updatedAt, 0);
+      if(String(f.name || '').startsWith(ADMIN_STATUS_PREFIX)){
+        const devId = String(rec.deviceId || String(f.name || '').slice(ADMIN_STATUS_PREFIX.length).replace(/\.json$/i, '')).slice(0, 80);
+        const st = { deviceId:devId, lastSyncAt:toNumber(rec.lastSyncAt, 0), lastError:String(rec.lastError || '').slice(0, 240), lastErrorAt:toNumber(rec.lastErrorAt, 0), updatedAt:ts, ua:String(rec.ua || '').slice(0, 180) };
+        out.syncStatuses[devId] = st;
+        if(st.lastSyncAt > out.lastSyncAt) out.lastSyncAt = st.lastSyncAt;
+        if(st.lastError) out.syncErrors.push(st);
+        continue;
+      }
       if(typeof rec.password === 'string' && rec.password && (!out.password || ts >= out.passwordUpdatedAt)){
         out.password = rec.password; out.passwordUpdatedAt = ts;
         out.passwordSource = typeof rec.source === 'string' ? rec.source : '';
@@ -1763,6 +1885,7 @@ async function adminLoadAccount(name, privKeyB64){
       if(e.status !== 404) out.recError = out.recError || (e && e.message) || '读取账号记录失败';
     }
   }
+  out.syncErrors.sort((a, b) => (b.lastErrorAt || 0) - (a.lastErrorAt || 0));
   if(!out.password){ out.progress = { status:'nopass' }; return out; }
   const path = accountInfo(name).path;
   if(!path){ out.progress = { status:'error', error:'该账号没有云端进度路径' }; return out; }
@@ -1842,6 +1965,8 @@ async function adminLoadAll(){
   const privKey = getAdminPrivateKey();
   if(!privKey){ adminData.error = '会话已过期，请退出后重新登录'; adminData.loaded = true; renderAdminViewOnly(); return; }
   adminData.loading = true; adminData.error = '';
+  renderAdminViewOnly();
+  try{ await loadAccountRegistry(true); }catch(_){}
   const names = adminAccountNames();
   if(!adminData.loaded) adminData.accounts = {};
   renderAdminViewOnly();
@@ -1852,7 +1977,7 @@ async function adminLoadAll(){
     while(queue.length){
       const name = queue.shift();
       try{ adminData.accounts[name] = await adminLoadAccount(name, privKey); }
-      catch(e){ adminData.accounts[name] = { name, password:'', devices:{}, recError:(e && e.message) || '加载失败', progress:{ status:'error', error:(e && e.message) || '加载失败' } }; }
+      catch(e){ adminData.accounts[name] = { name, password:'', devices:{}, recError:(e && e.message) || '加载失败', progress:{ status:'error', error:(e && e.message) || '加载失败' }, lastSyncAt:0, syncStatuses:{}, syncErrors:[], disabled:!!accountInfo(name).disabled, dynamic:!!accountInfo(name).dynamic }; }
       done++; tickStatus();
     }
   };
@@ -1869,6 +1994,109 @@ function renderAdminViewOnly(){
   if(!isAdminSession()) return;
   const root = $('#view');
   if(root) root.innerHTML = renderAdminView();
+}
+function adminLastSync(e){
+  let ts = toNumber(e && e.lastSyncAt, 0);
+  for(const d of adminDeviceList(e || {})) ts = Math.max(ts, toNumber(d.lastSeen, 0));
+  return ts;
+}
+function adminFilteredNames(){
+  const q = String(adminUi.q || '').trim().toLowerCase();
+  let names = adminAccountNames().filter(n => !q || n.toLowerCase().includes(q));
+  const now = Date.now();
+  const dayStart = new Date(); dayStart.setHours(0,0,0,0); const dayTs = dayStart.getTime();
+  if(adminUi.filter !== 'all'){
+    names = names.filter(n => {
+      const e = adminData.accounts[n];
+      if(!e) return true;
+      const ts = adminLastSync(e);
+      if(adminUi.filter === 'today') return ts >= dayTs;
+      if(adminUi.filter === '7d') return ts >= now - 7 * 86400000;
+      if(adminUi.filter === '30d') return ts >= now - 30 * 86400000;
+      if(adminUi.filter === 'never') return !ts;
+      if(adminUi.filter === 'error') return !!(e.syncErrors && e.syncErrors.length);
+      return true;
+    });
+  }
+  const getSum = n => { const e = adminData.accounts[n]; return e && e.progress && e.progress.status === 'ok' ? adminSummarizeState(e.progress.state) : null; };
+  const val = n => adminData.accounts[n] || null;
+  names.sort((a, b) => {
+    const ea = val(a), eb = val(b);
+    if(adminUi.sort === 'name_desc') return b.localeCompare(a);
+    if(adminUi.sort === 'last_sync_desc') return adminLastSync(eb || {}) - adminLastSync(ea || {}) || a.localeCompare(b);
+    if(adminUi.sort === 'last_sync_asc') return adminLastSync(ea || {}) - adminLastSync(eb || {}) || a.localeCompare(b);
+    if(adminUi.sort === 'devices_desc') return adminDeviceList(eb || {}).length - adminDeviceList(ea || {}).length || a.localeCompare(b);
+    if(adminUi.sort === 'answered_desc') return (getSum(b)?.answered || 0) - (getSum(a)?.answered || 0) || a.localeCompare(b);
+    return a.localeCompare(b);
+  });
+  return names;
+}
+function adminListCountText(){
+  const total = adminAccountNames().length, shown = adminFilteredNames().length;
+  return shown === total ? `${total} 个账号` : `显示 ${shown} / 共 ${total} 个账号`;
+}
+function adminAccountListHTML(){
+  if(!adminData.loaded && !Object.keys(adminData.accounts).length) return '';
+  const names = adminFilteredNames();
+  if(!names.length) return '<div class="admin-empty">没有符合条件的账号。</div>';
+  return `<div class="admin-table-wrap"><table class="admin-table">
+    <thead><tr><th>账号</th><th>密码</th><th>设备</th><th>考点（已背/掌握）</th><th>刷题（已练/正确率）</th><th>最近同步</th><th>最近活动</th><th>操作</th></tr></thead>
+    <tbody>${names.map(adminAccountRowHTML).join('')}</tbody>
+  </table></div>`;
+}
+function adminExportRows(){
+  return adminAccountNames().slice().sort((a, b) => a.localeCompare(b)).map(name => {
+    const e = adminData.accounts[name] || {};
+    const sum = e.progress && e.progress.status === 'ok' ? adminSummarizeState(e.progress.state) : null;
+    const devs = adminDeviceList(e);
+    const lastSync = adminLastSync(e);
+    const errs = Array.isArray(e.syncErrors) ? e.syncErrors : [];
+    const err = errs[0] || null;
+    return {
+      account:name, status:e.disabled ? '已停用' : '正常', password:e.password || '',
+      devices:devs.length, devicesDetail:devs,
+      learned:sum ? sum.learned : null, mastered:sum ? sum.mastered : null,
+      answered:sum ? sum.answered : null, attempts:sum ? sum.attempts : null,
+      correct:sum ? sum.correct : null, accuracy:sum && sum.attempts ? Math.round(sum.correct / sum.attempts * 100) : null,
+      wrong:sum ? sum.wrong : null, favQ:sum ? sum.favQ : null, favP:sum ? sum.favP : null,
+      activeDays:sum ? sum.activeDays : null, lastActiveAt:sum ? sum.last || 0 : 0,
+      lastSyncAt:lastSync, lastSyncText:lastSync ? formatDateTime(lastSync) : '',
+      syncError:err ? err.lastError : '', syncErrorAt:err ? err.lastErrorAt : 0,
+      syncStatuses:Object.values(e.syncStatuses || {}),
+      subjectRows:sum ? adminSubjectRows(e.progress.state) : [],
+      progressStatus:e.progress ? e.progress.status : '', passwordSource:e.passwordSource || ''
+    };
+  });
+}
+function downloadTextFile(filename, text, mime){
+  const blob = new Blob([text], { type:mime || 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function adminExportData(format='csv'){
+  if(!adminData.loaded){ toast('账号数据还在加载中，请稍候再导出', 'warn'); return; }
+  const rows = adminExportRows();
+  const stamp = todayStr().replace(/-/g, '');
+  if(format === 'json'){
+    const payload = { app:'stage1-review', exportedAt:new Date().toISOString(), version:DB.meta?.version || '6.6.6', count:rows.length, accounts:rows };
+    downloadTextFile(`账号统计-${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+    toast(`已导出 ${rows.length} 个账号的 JSON 统计`, 'success');
+    return;
+  }
+  const headers = ['账号','状态','密码','设备数','已背考点','已掌握','已练题数','作答次数','正确数','正确率(%)','错题数','收藏题','收藏考点','活跃天数','最近活动','最近同步','同步异常','异常时间','最近异常设备'];
+  const cell = v => {
+    const s = v === null || v === undefined ? '' : String(v).replace(/\r?\n/g, ' ');
+    return /[",]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lines = [headers.map(cell).join(',')];
+  for(const r of rows){
+    lines.push([r.account, r.status, r.password, r.devices, r.learned, r.mastered, r.answered, r.attempts, r.correct, r.accuracy, r.wrong, r.favQ, r.favP, r.activeDays, r.lastActiveAt ? formatDateTime(r.lastActiveAt) : '', r.lastSyncText, r.syncError, r.syncErrorAt ? formatDateTime(r.syncErrorAt) : '', r.syncError ? (r.syncStatuses.find(s => s.lastError)?.deviceId || '') : ''].map(cell).join(','));
+  }
+  downloadTextFile(`账号统计-${stamp}.csv`, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  toast(`已导出 ${rows.length} 个账号的 CSV 统计`, 'success');
 }
 function adminStatCards(){
   const loaded = adminData.loaded;
@@ -1890,48 +2118,135 @@ function adminStatCards(){
 }
 function adminAccountRowHTML(name){
   const e = adminData.accounts[name];
-  if(!e) return `<tr><td><b>${esc(name)}</b></td><td colspan="6" class="admin-muted">读取中…</td></tr>`;
+  if(!e) return `<tr><td><b>${esc(name)}</b></td><td colspan="7" class="admin-muted">读取中…</td></tr>`;
   const sum = e.progress && e.progress.status === 'ok' ? adminSummarizeState(e.progress.state) : null;
   const devCount = adminDeviceList(e).length;
-  const group = name === 'longswear' ? '原有' : name.startsWith('stage') ? 'stage' : 'u';
+  const group = e.dynamic ? '动态' : name === 'longswear' ? '原有' : /^stage\d+$/.test(name) ? 'stage' : /^u\d+$/.test(name) ? 'u' : '其他';
   const passHtml = e.password ? `<code class="admin-pass">${esc(e.password)}</code>` : `<span class="admin-muted">${e.recError ? '读取失败' : '未记录'}</span>`;
   const accuracy = sum && sum.attempts ? `${Math.round(sum.correct / sum.attempts * 100)}%` : '—';
-  return `<tr>
-    <td><b>${esc(name)}</b> <span class="admin-badge">${group}</span></td>
+  const lastSync = adminLastSync(e);
+  const err = e.syncErrors && e.syncErrors[0];
+  return `<tr${e.disabled ? ' style="opacity:.72"' : ''}>
+    <td><b>${esc(name)}</b> <span class="admin-badge">${group}</span>${e.disabled ? ' <span class="admin-badge admin-disable-note">已停用</span>' : ''}</td>
     <td>${passHtml}</td>
     <td>${devCount ? `${devCount} 台` : '<span class="admin-muted">0 台</span>'}</td>
     <td>${sum ? `${sum.learned} / ${sum.mastered}` : '—'}</td>
     <td>${sum ? `${sum.answered} 题 · ${accuracy}` : '—'}</td>
+    <td>${lastSync ? esc(formatDateTime(lastSync)) : '<span class="admin-muted">从未同步</span>'}${err ? `<div class="admin-disable-note" title="${esc(err.lastError)}">同步异常</div>` : ''}</td>
     <td>${sum && sum.last ? esc(formatDateTime(sum.last)) : '—'}</td>
     <td><button type="button" class="btn small ghost" data-action="admin-view" data-id="${esc(name)}">查看详情</button></td>
   </tr>`;
 }
+function adminCorrectionHTML(it){
+  const q = QUESTION_BY_ID.get(it.qid);
+  const optionLetters = 'ABCDEFG';
+  const answerIdx = q && !Array.isArray(q.answer) ? Number(q.answer) : -1;
+  const optionsHtml = q && Array.isArray(q.options) ? q.options.map((o, i) => `<li>${optionLetters[i] || (i + 1)}. ${esc(o)}${i === answerIdx ? ' <b>（正确答案）</b>' : ''}</li>`).join('') : '';
+  const statusText = it.status === 'resolved' ? '已处理' : '待处理';
+  const qDetail = q ? `<details><summary>查看题目详情与答案</summary><div style="margin-top:6px"><b>题干：</b>${esc(q.stem)}</div><ul class="opt-list">${optionsHtml}</ul><div style="margin-top:6px"><b>正确答案：</b>${esc((q.options || [])[answerIdx] || '见选项')}</div><div style="margin-top:4px"><b>解析：</b>${esc(q.explanation || '')}</div><div class="admin-muted" style="margin-top:4px">${esc(q.source || '')}${q.chapter ? ' · ' + esc(q.chapter) : ''}</div></details>` : `<div class="admin-muted" style="margin-top:6px">题库中未找到该题（${esc(it.qid)}）。</div>`;
+  return `<article class="admin-correction">
+    <div class="admin-correction-head"><span><b>${esc(it.qid)}</b> · ${esc(it.user || '匿名')} · ${esc(formatDateTime(it.ts || 0))}</span><span><span class="admin-badge">${esc(it.type || '其他')}</span> <span class="admin-badge">${statusText}</span></span></div>
+    <div class="admin-correction-text">${esc(it.text || '')}</div>
+    ${qDetail}
+  </article>`;
+}
+function adminCorrectionsPanelHTML(){
+  const c = adminCorrections;
+  let body = '';
+  if(c.loading) body = '<div class="admin-loading">正在读取纠错记录…</div>';
+  else if(c.error) body = `<div class="admin-error" role="alert">${esc(c.error)}</div><button type="button" class="btn small ghost" data-action="admin-load-corrections">重新加载</button>`;
+  else if(!c.loaded) body = '<div class="admin-empty">点击下方按钮读取题目纠错。</div><button type="button" class="btn small primary" data-action="admin-load-corrections">加载纠错题目</button>';
+  else if(!c.items.length) body = '<div class="admin-empty">目前还没有题目纠错记录。</div>';
+  else body = `<div class="admin-muted" style="margin-bottom:8px">共 ${c.items.length} 条纠错，按提交时间倒序。</div>` + c.items.map(adminCorrectionHTML).join('');
+  return `<section class="panel admin-panel">
+    <div class="admin-panel-head"><h2>${icon('flag',18)} 纠错题目 <small>${c.loaded && !c.loading ? c.items.length + ' 条' : ''}</small></h2>
+      <button type="button" class="btn small ghost" data-action="admin-load-corrections" ${c.loading ? 'disabled' : ''}>${icon('refresh',15)} ${c.loading ? '读取中…' : '刷新纠错'}</button></div>
+    ${body}
+  </section>`;
+}
+function adminAnnouncementPanelHTML(){
+  const a = adminAnnouncement;
+  let body = '';
+  if(a.loading) body = '<div class="admin-loading">正在读取当前公告…</div>';
+  else if(!a.loaded) body = '<div class="admin-empty">点击下方按钮读取当前公告。</div><button type="button" class="btn small primary" data-action="admin-load-announcement">加载公告</button>';
+  else {
+    body = `${a.error ? `<div class="admin-error" role="alert">${esc(a.error)}</div>` : ''}
+      <div class="admin-field"><label for="adminAnnText">公告内容（1–200 字，所有登录用户首页可见）</label><textarea id="adminAnnText" maxlength="200" rows="5" placeholder="输入要发布的站点公告…">${esc(a.text || '')}</textarea></div>
+      <div class="admin-actions" style="margin-top:12px">
+        <button type="button" class="btn primary" data-action="admin-announcement-publish">${a.active ? '更新并发布公告' : '发布公告'}</button>
+        ${a.active ? '<button type="button" class="btn ghost" data-action="admin-announcement-stop">停用公告</button>' : ''}
+      </div>
+      <p class="admin-muted" style="margin-top:10px">当前状态：${a.active ? '已发布' : '未发布'}${a.updatedAt ? ' · 更新于 ' + esc(formatDateTime(a.updatedAt)) : ''}。更新后会生成新的公告编号，之前关闭过公告的用户也会再次看到。</p>`;
+  }
+  return `<section class="panel admin-panel">
+    <div class="admin-panel-head"><h2>${icon('message',18)} 站点公告 <small>${a.loaded && !a.loading ? (a.active ? '发布中' : '未发布') : ''}</small></h2>
+      <button type="button" class="btn small ghost" data-action="admin-load-announcement" ${a.loading ? 'disabled' : ''}>${icon('refresh',15)} ${a.loading ? '读取中…' : '刷新公告'}</button></div>
+    ${body}
+  </section>`;
+}
 function renderAdminView(){
   const names = adminAccountNames();
-  const hasRows = adminData.loaded && names.some(n => adminData.accounts[n]);
+  const tab = adminUi.tab || 'accounts';
+  const correctionsCount = adminCorrections.loaded ? adminCorrections.items.length : '';
+  let tabBody = '';
+  if(tab === 'corrections') tabBody = adminCorrectionsPanelHTML();
+  else if(tab === 'announcement') tabBody = adminAnnouncementPanelHTML();
+  else {
+    tabBody = `<section class="admin-stats">${adminStatCards()}</section>
+    <section class="panel admin-panel">
+      <div class="admin-panel-head"><h2>${icon('eye',18)} 账号列表 <small id="adminListCount">${esc(adminListCountText())}</small></h2>${adminData.loaded && adminData.ts ? `<span class="admin-muted">更新于 ${esc(formatDateTime(adminData.ts))}</span>` : ''}</div>
+      <div class="admin-tools" role="search">
+        <label class="sr-only" for="adminSearch">搜索账号名</label>
+        <input id="adminSearch" type="search" placeholder="搜索账号名…" value="${esc(adminUi.q)}" autocomplete="off" spellcheck="false">
+        <label class="sr-only" for="adminSort">排序方式</label>
+        <select id="adminSort">
+          <option value="name_asc"${adminUi.sort==='name_asc'?' selected':''}>名称 A → Z</option>
+          <option value="name_desc"${adminUi.sort==='name_desc'?' selected':''}>名称 Z → A</option>
+          <option value="last_sync_desc"${adminUi.sort==='last_sync_desc'?' selected':''}>最近同步 新 → 旧</option>
+          <option value="last_sync_asc"${adminUi.sort==='last_sync_asc'?' selected':''}>最近同步 旧 → 新</option>
+          <option value="devices_desc"${adminUi.sort==='devices_desc'?' selected':''}>设备数 多 → 少</option>
+          <option value="answered_desc"${adminUi.sort==='answered_desc'?' selected':''}>已练题数 多 → 少</option>
+        </select>
+        <label class="sr-only" for="adminFilter">按最近同步时间筛选</label>
+        <select id="adminFilter">
+          <option value="all"${adminUi.filter==='all'?' selected':''}>全部同步时间</option>
+          <option value="today"${adminUi.filter==='today'?' selected':''}>今天同步过</option>
+          <option value="7d"${adminUi.filter==='7d'?' selected':''}>近 7 天同步</option>
+          <option value="30d"${adminUi.filter==='30d'?' selected':''}>近 30 天同步</option>
+          <option value="never"${adminUi.filter==='never'?' selected':''}>从未同步</option>
+          <option value="error"${adminUi.filter==='error'?' selected':''}>有同步异常</option>
+        </select>
+        <button type="button" class="btn small ghost" data-action="admin-export-csv">${icon('download',14)} 导出 CSV</button>
+        <button type="button" class="btn small ghost" data-action="admin-export-json">${icon('download',14)} 导出 JSON</button>
+        <button type="button" class="btn small primary" data-action="admin-add-account">${icon('plus',14)} 新增账号</button>
+      </div>
+      ${adminData.loading ? `<div class="admin-loading" id="adminLoadStatus">正在读取账号数据 0/${names.length}…</div>` : ''}
+      <div id="adminAccountListWrap">${adminAccountListHTML()}</div>
+      ${!adminData.loaded && !adminData.loading ? '<div class="admin-loading">暂无数据，请点击“刷新数据”。</div>' : ''}
+      <p class="admin-muted" style="margin:10px 0 0">最近同步时间来自账号同步上报；旧账号若尚无状态记录，会先显示最近登录设备时间。筛选和导出均按当前全部账号统计。</p>
+    </section>`;
+  }
   return `<div class="page-head admin-head">
-    <div><h1>账号数据总览</h1><p>只读查看各账号密码、登录设备与作答统计。密码与设备信息来自账号登录时的自动记录；作答数据在浏览器内用对应密码解密。</p></div>
+    <div><h1>账号数据总览</h1><p>查看和维护各账号密码、进度与设备，查看题目纠错并发布站点公告。账号密码、设备与同步状态保存在仓库的独立加密文件中。</p></div>
     <div class="admin-actions">
       <button type="button" class="btn ghost" data-action="admin-refresh" ${adminData.loading ? 'disabled' : ''}>${icon('refresh',16)} ${adminData.loading ? '刷新中…' : '刷新数据'}</button>
       <button type="button" class="btn ghost" data-action="admin-logout">退出登录</button>
     </div>
   </div>
   ${adminData.error ? `<div class="admin-error" role="alert">${esc(adminData.error)}</div>` : ''}
-  <section class="admin-stats">${adminStatCards()}</section>
-  <section class="panel admin-panel">
-    <div class="admin-panel-head"><h2>${icon('eye',18)} 账号列表 <small>${names.length} 个账号</small></h2>${adminData.loaded && adminData.ts ? `<span class="admin-muted">更新于 ${esc(formatDateTime(adminData.ts))}</span>` : ''}</div>
-    ${adminData.loading ? `<div class="admin-loading" id="adminLoadStatus">正在读取账号数据 0/${names.length}…</div>` : ''}
-    ${hasRows ? `<div class="admin-table-wrap"><table class="admin-table">
-      <thead><tr><th>账号</th><th>密码</th><th>设备</th><th>考点（已背/掌握）</th><th>刷题（已练/正确率）</th><th>最近活动</th><th>操作</th></tr></thead>
-      <tbody>${names.map(adminAccountRowHTML).join('')}</tbody>
-    </table></div>` : (!adminData.loading ? `<div class="admin-loading">暂无数据，请点击“刷新数据”。</div>` : '')}
-  </section>`;
+  <div class="admin-tabbar" role="tablist" aria-label="后台功能">
+    <button type="button" class="admin-tab ${tab==='accounts'?'active':''}" role="tab" aria-selected="${tab==='accounts'?'true':'false'}" data-action="admin-tab" data-tab="accounts">${icon('eye',16)} 账号总览</button>
+    <button type="button" class="admin-tab ${tab==='corrections'?'active':''}" role="tab" aria-selected="${tab==='corrections'?'true':'false'}" data-action="admin-tab" data-tab="corrections">${icon('flag',16)} 纠错题目${correctionsCount !== '' ? ' (' + correctionsCount + ')' : ''}</button>
+    <button type="button" class="admin-tab ${tab==='announcement'?'active':''}" role="tab" aria-selected="${tab==='announcement'?'true':'false'}" data-action="admin-tab" data-tab="announcement">${icon('message',16)} 站点公告</button>
+  </div>
+  ${tabBody}`;
 }
 function adminAccountModalHTML(name){
   const e = adminData.accounts[name];
   if(!e) return '';
   const sum = e.progress && e.progress.status === 'ok' ? adminSummarizeState(e.progress.state) : null;
   const devs = adminDeviceList(e).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+  const statuses = Object.values(e.syncStatuses || {}).sort((a, b) => (b.lastSyncAt || b.updatedAt || 0) - (a.lastSyncAt || a.updatedAt || 0));
   const subj = sum ? adminSubjectRows(e.progress.state) : [];
   const subjHtml = subj.map(r => `<tr><td>${esc(r.name)}</td><td>${r.learned} / ${r.totalP}</td><td>${r.answered} / ${r.totalQ}</td><td>${r.attempts}</td><td>${r.acc === null ? '—' : r.acc + '%'}</td></tr>`).join('');
   let progressNote = '';
@@ -1943,8 +2258,10 @@ function adminAccountModalHTML(name){
     else progressNote = (e.progress && e.progress.error) || '暂无作答数据';
   }
   const passHtml = e.password ? `<code class="admin-pass">${esc(e.password)}</code>` : '<span class="admin-muted">未记录</span>';
+  const lastSync = adminLastSync(e);
+  const statusHtml = statuses.length ? statuses.map(s => `<div class="admin-device"><b>${esc(s.deviceId)}</b>${s.ua ? ` · ${esc(s.ua)}` : ''}<div class="admin-muted">最近成功同步：${s.lastSyncAt ? esc(formatDateTime(s.lastSyncAt)) : '暂无记录'}${s.lastError ? `<br><span class="admin-disable-note">最近异常：${esc(s.lastError)}${s.lastErrorAt ? `（${esc(formatDateTime(s.lastErrorAt))}）` : ''}</span>` : ''}</div></div>`).join('') : '<p class="stats-note">暂无同步状态记录：该账号下次登录或同步后会自动上报。</p>';
   return `<div class="modal-backdrop" data-action="modal-backdrop">
-    <div class="modal-panel" style="width:min(780px,100%)" role="dialog" aria-modal="true" aria-labelledby="adminAccountTitle" tabindex="-1">
+    <div class="modal-panel" style="width:min(800px,100%)" role="dialog" aria-modal="true" aria-labelledby="adminAccountTitle" tabindex="-1">
       <div class="modal-head">
         <span class="badge subj" style="--sc:#2b8475">账号详情</span><span class="pc-chapter">${esc(name)}</span>
         <button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x',20)}</button>
@@ -1953,7 +2270,9 @@ function adminAccountModalHTML(name){
         <h2 id="adminAccountTitle">${esc(name)}</h2>
         <div class="admin-detail-top">
           <div class="admin-kv"><span>账号密码</span><b>${passHtml}</b></div>
+          <div class="admin-kv"><span>账号状态</span><b>${e.disabled ? '<span class="admin-disable-note">已停用</span>' : '正常'}</b></div>
           <div class="admin-kv"><span>登录设备数</span><b>${devs.length} 台</b></div>
+          <div class="admin-kv"><span>最近同步</span><b>${lastSync ? esc(formatDateTime(lastSync)) : '暂无记录'}</b></div>
           <div class="admin-kv"><span>已背考点</span><b>${sum ? `${sum.learned} / ${TOTAL_POINTS}` : '—'}</b></div>
           <div class="admin-kv"><span>已掌握</span><b>${sum ? sum.mastered : '—'}</b></div>
           <div class="admin-kv"><span>已练题数</span><b>${sum ? `${sum.answered} / ${TOTAL_QUESTIONS}` : '—'}</b></div>
@@ -1961,11 +2280,89 @@ function adminAccountModalHTML(name){
           <div class="admin-kv"><span>错题 / 收藏题</span><b>${sum ? `${sum.wrong} / ${sum.favQ}` : '—'}</b></div>
           <div class="admin-kv"><span>活跃天数 / 最近活动</span><b>${sum ? `${sum.activeDays} 天${sum.last ? ' · ' + esc(formatDateTime(sum.last)) : ''}` : '—'}</b></div>
         </div>
+        <div class="admin-actions" style="margin:2px 0 12px">
+          <button type="button" class="btn small" data-action="admin-open-pass" data-id="${esc(name)}">修改密码</button>
+          ${e.disabled ? `<button type="button" class="btn small ghost" data-action="admin-enable" data-id="${esc(name)}">启用账号</button>` : `<button type="button" class="btn small ghost" data-action="admin-open-disable" data-id="${esc(name)}">停用账号</button>`}
+          <button type="button" class="btn small ghost" data-action="admin-open-reset" data-id="${esc(name)}">重置进度</button>
+          <button type="button" class="btn small ghost" data-action="admin-open-delete" data-id="${esc(name)}">删除云端进度</button>
+        </div>
+        <h3 class="admin-sub">同步状态</h3>
+        ${statusHtml}
         <h3 class="admin-sub">登录设备</h3>
         ${devs.length ? devs.map(d => `<div class="admin-device"><b>${esc(d.id)}</b>${d.ua ? ` · ${esc(d.ua)}` : ''}<div class="admin-muted">${d.firstSeen ? `记录于 ${esc(formatDateTime(d.firstSeen))}` : '来自进度日志（暂无登录上报）'}</div></div>`).join('') : '<p class="stats-note">暂无设备记录：该账号下次登录或同步后会自动记录。</p>'}
         <h3 class="admin-sub">各科作答情况</h3>
         ${sum ? (subjHtml ? `<div class="admin-table-wrap"><table class="admin-table admin-subject-table"><thead><tr><th>学科</th><th>已背考点</th><th>已练题数</th><th>作答次数</th><th>正确率</th></tr></thead><tbody>${subjHtml}</tbody></table></div>` : '<p class="stats-note">该账号还没有作答记录。</p>') : `<p class="stats-note">${esc(progressNote)}</p>`}
         <div class="confirm-actions"><button type="button" class="btn primary" data-action="close-modal">关闭</button></div>
+      </div>
+    </div>
+  </div>`;
+}
+function adminAddAccountModalHTML(){
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-panel" style="width:min(520px,100%)" role="dialog" aria-modal="true" aria-labelledby="adminAddTitle" tabindex="-1">
+      <div class="modal-head">
+        <span class="badge subj" style="--sc:#2b8475">新增账号</span>
+        <button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x',20)}</button>
+      </div>
+      <div class="modal-body">
+        <h2 id="adminAddTitle">新增普通账号</h2>
+        <p class="stats-note">新账号会生成独立加密进度文件并加入登录账号列表，原有账号不受影响。</p>
+        <div class="admin-form-grid">
+          <div class="admin-field"><label for="adminNewName">账号名</label><input id="adminNewName" type="text" maxlength="24" placeholder="2–24 位小写字母/数字/_-" autocomplete="off" spellcheck="false"></div>
+          <div class="admin-field"><label for="adminNewPass">初始密码</label><input id="adminNewPass" type="text" maxlength="64" placeholder="至少 6 位" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <p class="admin-muted">账号名不能与现有账号重复；密码会同时作为该账号的云端加密口令。</p>
+        <div class="confirm-actions">
+          <button type="button" class="btn ghost" data-action="close-modal">取消</button>
+          <button type="button" class="btn primary" data-action="admin-submit-add" id="adminAddSubmit">创建账号</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function adminPasswordModalHTML(name){
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-panel" style="width:min(500px,100%)" role="dialog" aria-modal="true" aria-labelledby="adminPassTitle" tabindex="-1">
+      <div class="modal-head">
+        <span class="badge subj" style="--sc:#2b8475">修改密码</span><span class="pc-chapter">${esc(name)}</span>
+        <button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x',20)}</button>
+      </div>
+      <div class="modal-body">
+        <h2 id="adminPassTitle">修改账号密码</h2>
+        <p class="stats-note">修改后会用新密码重新加密该账号的云端进度，该账号在其他设备需要用新密码重新登录。</p>
+        <div class="admin-field"><label for="adminPassNew">新密码（6–64 位）</label><input id="adminPassNew" type="text" maxlength="64" placeholder="输入新密码" autocomplete="off" spellcheck="false"></div>
+        <div class="field" style="margin-top:8px"><label for="adminPassNew2">再次输入新密码</label><input id="adminPassNew2" type="text" maxlength="64" placeholder="重复新密码" autocomplete="off" spellcheck="false"></div>
+        <div class="confirm-actions">
+          <button type="button" class="btn ghost" data-action="close-modal">取消</button>
+          <button type="button" class="btn primary" data-action="admin-submit-pass" data-id="${esc(name)}" id="adminPassSubmit">确认修改</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function adminConfirmModalHTML(m){
+  const name = m.id || '';
+  let title = '', desc = '', confirmText = '确认', action = '';
+  if(m.kind === 'reset'){
+    title = '重置云端进度'; action = 'admin-confirm-reset'; confirmText = '确认重置';
+    desc = `将清空账号「${name}」的云端学习进度（考点掌握、刷题、错题、收藏与统计），密码和账号保留。该账号其他设备下次同步后会同步清空。`;
+  } else if(m.kind === 'delete'){
+    title = '删除云端进度文件'; action = 'admin-confirm-delete'; confirmText = '确认删除';
+    desc = `将删除账号「${name}」的云端进度文件。其他设备本地进度不会删除，下次同步时仍可能重新上传；如需彻底清空，请改用「重置进度」。`;
+  } else if(m.kind === 'disable'){
+    title = '停用账号'; action = 'admin-confirm-disable'; confirmText = '确认停用';
+    desc = `停用后账号「${name}」将无法登录和同步；已有进度和密码会保留，可随时重新启用。`;
+  }
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-panel" style="width:min(500px,100%)" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle" tabindex="-1">
+      <div class="modal-head"><span></span><button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x',20)}</button></div>
+      <div class="modal-body">
+        <h2 id="adminConfirmTitle">${esc(title)}</h2>
+        <p style="font-size:13.5px;line-height:1.7;color:var(--ink-2)">${esc(desc)}</p>
+        <div class="confirm-actions">
+          <button type="button" class="btn ghost" data-action="close-modal">取消</button>
+          <button type="button" class="btn danger" data-action="${action}" data-id="${esc(name)}">${esc(confirmText)}</button>
+        </div>
       </div>
     </div>
   </div>`;
@@ -1981,7 +2378,7 @@ function enterAdminSession(adminKey){
   cfg = loadConfig(ADMIN_ACCOUNT);
   cfg.sync.enabled = false;
   authGateError = ''; authGateAccount = ''; authGateContact = false; ui.modal = null;
-  adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
+  resetAdminState();
   render();
   toast('已登录管理员账号', 'success');
   adminLoadAll();
@@ -1992,10 +2389,366 @@ function adminLogout(){
   try{ localStorage.removeItem(ADMIN_SESSION_KEY); }catch(_){}
   activeAccount = 'local';
   try{ localStorage.setItem(ACCOUNT_META_KEY, 'local'); }catch(_){}
-  ui.modal = null; adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
+  ui.modal = null; resetAdminState();
   authGateError = ''; authGateAccount = ''; authGateContact = false;
   render();
   toast('已退出登录', 'success');
+}
+function adminApiBase(){ return `/repos/${SYNC_REPO.owner}/${SYNC_REPO.repo}`; }
+function adminIsConflict(e){
+  const msg = `${(e && e.apiMessage) || ''} ${(e && e.message) || ''}`;
+  return !!e && (e.status === 409 || (e.status === 422 && isConflictMessage(msg)));
+}
+async function adminGetFile(path, ref=SYNC_BRANCH){
+  const token = loadRepoToken();
+  try{
+    const got = await ghApi('GET', `${adminApiBase()}/contents/${path}?ref=${encodeURIComponent(ref)}&t=${Date.now()}`, null, token);
+    const b64 = String(got?.content || '').replace(/\s+/g, '');
+    return { sha:got?.sha || null, raw:b64 ? utf8Decode(b64decode(b64)) : '' };
+  }catch(e){ if(e && e.status === 404) return null; throw syncHttpError(e, { owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token }); }
+}
+async function adminPutExact(path, payload, sha, message){
+  const body = { message: message || 'chore(site): update', content: b64encode(utf8Encode(JSON.stringify(payload))), branch: SYNC_BRANCH };
+  if(sha) body.sha = sha;
+  return await ghApi('PUT', `${adminApiBase()}/contents/${path}`, body, loadRepoToken());
+}
+async function adminDeleteExact(path, sha, message){
+  return await ghApi('DELETE', `${adminApiBase()}/contents/${path}`, { message: message || 'chore(site): cleanup', sha, branch: SYNC_BRANCH }, loadRepoToken());
+}
+async function adminReadRegistry(){
+  const got = await adminGetFile(SITE_ACCOUNTS_PATH);
+  if(!got) return { data:{ v:1, accounts:{} }, sha:null };
+  let data;
+  try{ data = JSON.parse(got.raw || '{}'); }catch(_){ data = { v:1, accounts:{} }; }
+  if(!data || typeof data !== 'object') data = { v:1, accounts:{} };
+  if(!data.accounts || typeof data.accounts !== 'object') data.accounts = {};
+  data.v = 1;
+  return { data, sha:got.sha };
+}
+async function adminWriteRegistry(data, sha, message){
+  let curSha = sha || null;
+  for(let attempt=0; attempt<5; attempt++){
+    try{ await adminPutExact(SITE_ACCOUNTS_PATH, data, curSha, message || 'chore(site): accounts'); return; }
+    catch(e){
+      if(adminIsConflict(e)){
+        const latest = await adminReadRegistry(); curSha = latest.sha;
+        if(attempt < 4){ await syncRetryDelay(attempt); continue; }
+      }
+      throw syncHttpError(e, { owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:loadRepoToken() });
+    }
+  }
+  throw syncErr('CONFLICT', '账号列表刚被其他设备更新，请稍后重试');
+}
+async function adminReadSeed(name){
+  const path = `${ADMIN_USERS_DIR}/${name}/seed.json`;
+  const got = await adminGetFile(path);
+  if(!got) return null;
+  let env;
+  try{ env = JSON.parse(got.raw || '{}'); }catch(_){ throw new Error('账号记录格式异常'); }
+  let rec = null;
+  if(env && env.alg === 'RSA-OAEP+A256GCM') rec = await decryptAdminRecord(env, getAdminPrivateKey());
+  else if(env && typeof env.account === 'string') rec = env;
+  if(!rec || typeof rec !== 'object') throw new Error('账号记录无法解密');
+  return { rec, sha:got.sha, path };
+}
+async function adminWriteSeed(name, rec, sha){
+  let curSha = sha || null;
+  let curRec = rec;
+  for(let attempt=0; attempt<4; attempt++){
+    const env = await encryptAdminRecord(curRec);
+    try{ await adminPutExact(`${ADMIN_USERS_DIR}/${name}/seed.json`, env, curSha, `chore(access): ${name}`); return; }
+    catch(e){
+      if(adminIsConflict(e)){
+        const fresh = await adminReadSeed(name);
+        if(fresh && fresh.rec){ curRec = { ...curRec, devices:{ ...(fresh.rec.devices || {}), ...(curRec.devices || {}) } }; curSha = fresh.sha; }
+        else curSha = null;
+        if(attempt < 3){ await syncRetryDelay(attempt); continue; }
+      }
+      throw e;
+    }
+  }
+  throw syncErr('CONFLICT', '账号记录更新冲突，请稍后重试');
+}
+async function adminFetchProgress(name){
+  const path = accountInfo(name).path;
+  if(!path) throw new Error('该账号没有云端进度路径');
+  const got = await adminGetFile(path);
+  if(!got) return { sha:null, path, envelope:null };
+  let envelope;
+  try{ envelope = JSON.parse(got.raw || '{}'); }catch(_){ throw new Error('云端进度文件格式异常'); }
+  return { sha:got.sha, path, envelope };
+}
+async function adminPutProgressFile(name, envelope, sha, message){
+  const path = accountInfo(name).path;
+  if(!path) throw new Error('该账号没有云端进度路径');
+  let curSha = sha || null;
+  for(let attempt=0; attempt<5; attempt++){
+    try{ await adminPutExact(path, envelope, curSha, message || `chore(sync): ${name} progress`); return; }
+    catch(e){
+      if(adminIsConflict(e)){
+        const cur = await adminFetchProgress(name); curSha = cur.sha;
+        if(attempt < 4){ await syncRetryDelay(attempt); continue; }
+      }
+      throw syncHttpError(e, { owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:loadRepoToken() });
+    }
+  }
+  throw syncErr('CONFLICT', '云端进度刚被其他设备更新，请稍后重试');
+}
+async function adminDeleteProgressFile(name, sha){
+  const path = accountInfo(name).path;
+  let curSha = sha;
+  for(let attempt=0; attempt<4; attempt++){
+    try{ await adminDeleteExact(path, curSha, `chore(sync): clear ${name}`); return; }
+    catch(e){
+      if(adminIsConflict(e)){
+        const cur = await adminFetchProgress(name);
+        if(!cur.sha) return;
+        curSha = cur.sha;
+        if(attempt < 3){ await syncRetryDelay(attempt); continue; }
+      }
+      throw syncHttpError(e, { owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:loadRepoToken() });
+    }
+  }
+  throw syncErr('CONFLICT', '云端进度刚被其他设备更新，请稍后重试');
+}
+async function adminCreateAccount(rawName, rawPass){
+  const name = normalizeAccountName(rawName);
+  const pass = String(rawPass || '');
+  if(!accountNameValid(name) || name === 'local') throw new Error('账号名需为 2–24 位小写字母、数字、下划线或连字符，且不能以符号开头');
+  if(await verifyAdminAccountName(name)) throw new Error('该账号名不可用');
+  if(ACCOUNTS[name]) throw new Error('该账号已存在');
+  if(pass.length < 6 || pass.length > 64) throw new Error('密码长度需为 6–64 位');
+  const reg = await adminReadRegistry();
+  if(reg.data.accounts[name]) throw new Error('该账号已存在');
+  const progPath = 'sync/accounts/' + name + '.enc';
+  const existing = await adminGetFile(progPath);
+  if(existing) throw new Error('该账号名已存在云端进度文件，请更换账号名');
+  const salt = b64encode(crypto.getRandomValues(new Uint8Array(16)));
+  const env = await encryptStateForSync(defaultState(), pass, salt);
+  let progressSha = null, seedSha = null;
+  try{
+    const putRes = await adminPutExact(progPath, env, null, `chore(account): init ${name}`);
+    progressSha = putRes?.content?.sha || null;
+    const seedRec = { v:1, account:name, password:pass, source:'admin-create', updatedAt:Date.now(), devices:{} };
+    const seedEnv = await encryptAdminRecord(seedRec);
+    const seedRes = await adminPutExact(`${ADMIN_USERS_DIR}/${name}/seed.json`, seedEnv, null, `chore(access): ${name}`);
+    seedSha = seedRes?.content?.sha || null;
+    const nextReg = { v:1, accounts:{ ...(reg.data.accounts || {}), [name]:{ path:progPath, label:'账号 ' + name, disabled:false, createdAt:Date.now() } } };
+    await adminWriteRegistry(nextReg, reg.sha, `chore(site): add account`);
+    accountRegistry.data = nextReg; accountRegistry.loaded = true; applyAccountRegistry(nextReg);
+  }catch(err){
+    if(progressSha){ try{ await adminDeleteExact(progPath, progressSha, `chore(account): cleanup ${name}`); }catch(_){} }
+    if(seedSha){ try{ await adminDeleteExact(`${ADMIN_USERS_DIR}/${name}/seed.json`, seedSha, `chore(access): cleanup ${name}`); }catch(_){} }
+    throw err;
+  }
+  const entry = await adminLoadAccount(name, getAdminPrivateKey());
+  adminData.accounts[name] = entry;
+  return name;
+}
+async function adminChangePassword(rawName, rawPass){
+  const name = normalizeAccountName(rawName);
+  const nextPass = String(rawPass || '');
+  if(nextPass.length < 6 || nextPass.length > 64) throw new Error('新密码长度需为 6–64 位');
+  const seed = await adminReadSeed(name);
+  if(!seed || !seed.rec || !seed.rec.password) throw new Error('该账号未记录原密码，无法解密并重加密云端进度。请让该账号用新版页面登录同步一次后再试。');
+  if(seed.rec.password === nextPass) throw new Error('新密码与当前密码相同');
+  const cur = await adminFetchProgress(name);
+  let st = defaultState();
+  if(cur.envelope){
+    try{ st = await decryptStateFromSync(cur.envelope, seed.rec.password); }
+    catch(err){ if(err && err.code === 'BAD_PASS') throw new Error('原密码无法解密云端进度，密码未修改。'); throw err; }
+  }
+  const salt = b64encode(crypto.getRandomValues(new Uint8Array(16)));
+  const env = await encryptStateForSync(st, nextPass, salt);
+  await adminPutProgressFile(name, env, cur.sha, `chore(sync): update pass ${name}`);
+  const rec = { ...seed.rec, v:1, account:name, password:nextPass, source:'admin-pass', updatedAt:Date.now(), devices:{ ...(seed.rec.devices || {}) } };
+  try{ await adminWriteSeed(name, rec, seed.sha); }
+  catch(err){ throw new Error('云端进度已用新密码重加密，但账号密码记录保存失败，请再修改一次密码。'); }
+  const e = adminData.accounts[name];
+  if(e){ e.password = nextPass; e.passwordUpdatedAt = rec.updatedAt; e.passwordSource = 'admin-pass'; }
+}
+async function adminResetProgress(rawName){
+  const name = normalizeAccountName(rawName);
+  const seed = await adminReadSeed(name);
+  if(!seed || !seed.rec || !seed.rec.password) throw new Error('该账号未记录密码，无法重置云端进度。');
+  const st = { ...defaultState(), resetAt:Date.now() };
+  const salt = b64encode(crypto.getRandomValues(new Uint8Array(16)));
+  const env = await encryptStateForSync(st, seed.rec.password, salt);
+  const cur = await adminFetchProgress(name);
+  await adminPutProgressFile(name, env, cur.sha, `chore(sync): reset ${name}`);
+  const e = adminData.accounts[name];
+  if(e){ e.progress = { status:'ok', state:normalizeState(st) }; e.lastSyncAt = Date.now(); }
+}
+async function adminDeleteProgress(rawName){
+  const name = normalizeAccountName(rawName);
+  const cur = await adminFetchProgress(name);
+  if(!cur.sha) throw new Error('该账号没有云端进度文件。');
+  await adminDeleteProgressFile(name, cur.sha);
+  const e = adminData.accounts[name];
+  if(e) e.progress = { status:'empty' };
+}
+async function adminToggleDisabled(rawName, disabled){
+  const name = normalizeAccountName(rawName);
+  const info = accountInfo(name);
+  if(!info.known) throw new Error('账号不存在');
+  const reg = await adminReadRegistry();
+  const prev = (reg.data.accounts || {})[name] || {};
+  const next = { v:1, accounts:{ ...(reg.data.accounts || {}), [name]:{ ...prev, path:info.path, label:info.label, disabled:!!disabled, createdAt:prev.createdAt || Date.now() } } };
+  await adminWriteRegistry(next, reg.sha, `chore(site): account`);
+  accountRegistry.data = next; accountRegistry.loaded = true; applyAccountRegistry(next);
+  const e = adminData.accounts[name];
+  if(e) e.disabled = !!disabled;
+}
+async function adminLoadCorrections(force=false){
+  if(!isAdminSession() || adminCorrections.loading) return;
+  if(adminCorrections.loaded && !force) return;
+  adminCorrections.loading = true; adminCorrections.error = '';
+  renderAdminViewOnly();
+  try{
+    const base = adminApiBase();
+    let files = [];
+    try{
+      const got = await ghApi('GET', `${base}/contents/corrections?ref=${SYNC_BRANCH}&t=${Date.now()}`, null, loadRepoToken());
+      if(Array.isArray(got)) files = got.filter(f => f && f.type === 'file' && /\.json$/i.test(f.name || ''));
+    }catch(e){ if(!e || e.status !== 404) throw syncHttpError(e, { owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:loadRepoToken() }); }
+    const items = [];
+    const queue = files.slice();
+    const worker = async () => {
+      while(queue.length){
+        const f = queue.shift();
+        try{
+          const g = await ghApi('GET', `${base}/contents/${f.path}?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, loadRepoToken());
+          const b64 = String(g?.content || '').replace(/\s+/g, '');
+          if(!b64) continue;
+          const parsed = JSON.parse(utf8Decode(b64decode(b64)));
+          const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+          const qid = decodeURIComponent(String(f.name || '').replace(/\.json$/i, ''));
+          for(const it of arr){ if(it && typeof it === 'object') items.push({ ...it, qid:String(it.qid || qid), fileQid:qid }); }
+        }catch(_){}
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    items.sort((a, b) => toNumber(b.ts, 0) - toNumber(a.ts, 0));
+    adminCorrections.items = items; adminCorrections.loaded = true; adminCorrections.ts = Date.now();
+  }catch(e){
+    adminCorrections.error = (e && e.message) || '纠错加载失败'; adminCorrections.loaded = true;
+  }
+  adminCorrections.loading = false;
+  renderAdminViewOnly();
+}
+async function adminLoadAnnouncement(force=false){
+  if(!isAdminSession() || adminAnnouncement.loading) return;
+  if(adminAnnouncement.loaded && !force) return;
+  adminAnnouncement.loading = true; adminAnnouncement.error = '';
+  renderAdminViewOnly();
+  try{
+    const got = await adminGetFile(SITE_ANNOUNCEMENT_PATH);
+    if(got && got.raw){
+      const p = JSON.parse(got.raw || '{}');
+      adminAnnouncement = { loading:false, loaded:true, error:'', active:p.active === true, text:String(p.text || '').slice(0,200), id:String(p.id || ''), updatedAt:toNumber(p.updatedAt, 0), sha:got.sha };
+    } else {
+      adminAnnouncement = { loading:false, loaded:true, error:'', active:false, text:'', id:'', updatedAt:0, sha:null };
+    }
+  }catch(e){
+    adminAnnouncement.loading = false; adminAnnouncement.loaded = true; adminAnnouncement.error = (e && e.message) || '公告读取失败';
+  }
+  renderAdminViewOnly();
+}
+async function adminSaveAnnouncement(active){
+  const ta = $('#adminAnnText');
+  const text = (ta ? ta.value : adminAnnouncement.text || '').trim();
+  if(active && !text){ toast('请输入公告内容', 'warn'); if(ta) ta.focus(); return; }
+  if(text.length > 200){ toast('公告内容不能超过 200 字', 'warn'); return; }
+  const payload = { v:1, id:'ann_' + randomHex(6), active:!!active, text:text.slice(0,200), updatedAt:Date.now() };
+  let curSha = adminAnnouncement.sha || null;
+  for(let attempt=0; attempt<4; attempt++){
+    try{
+      const res = await adminPutExact(SITE_ANNOUNCEMENT_PATH, payload, curSha, active ? 'chore(site): announcement' : 'chore(site): announcement off');
+      adminAnnouncement = { loading:false, loaded:true, error:'', active:payload.active, text:payload.text, id:payload.id, updatedAt:payload.updatedAt, sha:res?.content?.sha || curSha };
+      siteAnnouncement.data = payload; siteAnnouncement.loaded = true;
+      renderAdminViewOnly();
+      toast(active ? '站点公告已发布' : '站点公告已停用', 'success');
+      return;
+    }catch(e){
+      if(adminIsConflict(e)){
+        const got = await adminGetFile(SITE_ANNOUNCEMENT_PATH); curSha = got ? got.sha : null;
+        if(attempt < 3){ await syncRetryDelay(attempt); continue; }
+      }
+      toast((e && e.message) || '公告保存失败', 'error'); return;
+    }
+  }
+  toast('公告保存冲突，请稍后重试', 'error');
+}
+async function adminSubmitCreate(){
+  const nameEl = $('#adminNewName'), passEl = $('#adminNewPass'), btn = $('#adminAddSubmit');
+  const name = normalizeAccountName(nameEl?.value || '');
+  const pass = String(passEl?.value || '');
+  if(btn){ btn.disabled = true; btn.textContent = '创建中…'; }
+  try{
+    const created = await adminCreateAccount(name, pass);
+    ui.modal = null; adminUi.tab = 'accounts'; adminUi.q = ''; adminUi.filter = 'all';
+    render();
+    toast(`已新增账号 ${created}`, 'success');
+  }catch(e){
+    toast((e && e.message) || '创建账号失败', 'error');
+    if(btn){ btn.disabled = false; btn.textContent = '创建账号'; }
+  }
+}
+async function adminSubmitPassword(name){
+  const p1 = String($('#adminPassNew')?.value || ''), p2 = String($('#adminPassNew2')?.value || '');
+  if(p1.length < 6){ toast('新密码至少 6 位', 'warn'); return; }
+  if(p1 !== p2){ toast('两次输入的新密码不一致', 'warn'); return; }
+  const btn = $('#adminPassSubmit');
+  if(btn){ btn.disabled = true; btn.textContent = '修改中…'; }
+  try{
+    await adminChangePassword(name, p1);
+    ui.modal = { type:'admin-account', id:name };
+    render();
+    toast('账号密码已修改，云端进度已重新加密', 'success');
+  }catch(e){
+    toast((e && e.message) || '修改密码失败', 'error');
+    if(btn){ btn.disabled = false; btn.textContent = '确认修改'; }
+  }
+}
+async function adminRunReset(name){
+  try{ await adminResetProgress(name); ui.modal = { type:'admin-account', id:name }; render(); toast(`已重置账号 ${name} 的云端进度`, 'success'); }
+  catch(e){ toast((e && e.message) || '重置失败', 'error'); }
+}
+async function adminRunDelete(name){
+  try{ await adminDeleteProgress(name); ui.modal = { type:'admin-account', id:name }; render(); toast(`已删除账号 ${name} 的云端进度文件`, 'success'); }
+  catch(e){ toast((e && e.message) || '删除失败', 'error'); }
+}
+async function adminRunDisable(name){
+  try{ await adminToggleDisabled(name, true); ui.modal = { type:'admin-account', id:name }; render(); toast(`已停用账号 ${name}`, 'success'); }
+  catch(e){ toast((e && e.message) || '停用失败', 'error'); }
+}
+async function adminRunEnable(name){
+  try{ await adminToggleDisabled(name, false); ui.modal = { type:'admin-account', id:name }; render(); toast(`已启用账号 ${name}`, 'success'); }
+  catch(e){ toast((e && e.message) || '启用失败', 'error'); }
+}
+async function loadSiteAnnouncement(force=false){
+  if(siteAnnouncement.loading) return siteAnnouncement.loading;
+  if(siteAnnouncement.loaded && !force) return siteAnnouncement.data;
+  siteAnnouncement.loading = (async () => {
+    try{
+      const got = await adminGetFile(SITE_ANNOUNCEMENT_PATH);
+      if(got && got.raw){
+        const p = JSON.parse(got.raw || '{}');
+        if(p && typeof p === 'object') siteAnnouncement.data = { v:1, id:String(p.id || ''), active:p.active === true, text:String(p.text || '').slice(0,200), updatedAt:toNumber(p.updatedAt, 0) };
+      }
+    }catch(_){}
+    siteAnnouncement.loaded = true;
+    if(!isAdminSession() && !quiz.active && !recite.active){ const root = $('#view'); if(root) renderView(); }
+  })();
+  try{ return await siteAnnouncement.loading; } finally { siteAnnouncement.loading = null; }
+}
+function activeAnnouncementHTML(){
+  const d = siteAnnouncement.data;
+  if(!d || !d.active || !d.text) return '';
+  let dismissed = '';
+  try{ dismissed = localStorage.getItem('stage1_review_announcement_dismissed_v1') || ''; }catch(_){}
+  if(dismissed && dismissed === d.id) return '';
+  return `<div class="site-ann" role="status"><div class="site-ann-main">${icon('info',18)}<span>${esc(d.text)}</span></div><button type="button" class="site-ann-close" data-action="announcement-dismiss" aria-label="关闭公告">${icon('x',16)}</button></div>`;
 }
 function commentsBodyHTML(qid){
   const c = COMMENTS_CACHE.get(qid);
@@ -2229,10 +2982,12 @@ function renderSidebar(){
     root.innerHTML = `
       <div class="brand">
         <div class="brand-mark">${icon('eye',22)}</div>
-        <div class="brand-text"><b>账号数据总览</b><small>内部只读视图</small></div>
+        <div class="brand-text"><b>账号数据总览</b><small>内部管理视图</small></div>
       </div>
       <nav class="nav" aria-label="后台导航">
-        <button type="button" class="nav-item active" data-action="admin-refresh" aria-current="page">${icon('eye',19)}<span>账号总览</span></button>
+        <button type="button" class="nav-item ${adminUi.tab==='accounts'?'active':''}" data-action="admin-tab" data-tab="accounts"${adminUi.tab==='accounts'?' aria-current="page"':''}>${icon('eye',19)}<span>账号总览</span></button>
+        <button type="button" class="nav-item ${adminUi.tab==='corrections'?'active':''}" data-action="admin-tab" data-tab="corrections"${adminUi.tab==='corrections'?' aria-current="page"':''}>${icon('flag',19)}<span>纠错题目</span></button>
+        <button type="button" class="nav-item ${adminUi.tab==='announcement'?'active':''}" data-action="admin-tab" data-tab="announcement"${adminUi.tab==='announcement'?' aria-current="page"':''}>${icon('message',19)}<span>站点公告</span></button>
       </nav>
       <button type="button" class="sync-card" data-action="admin-refresh" title="刷新账号数据">
         <span class="sync-dot ${adminData.loading ? 'busy' : 'ok'}"></span>
@@ -3538,7 +4293,7 @@ function renderView(){
   else if(ui.view === 'favorites') html = renderFavorites();
   else if(ui.view === 'stats') html = renderStats();
   else if(ui.view === 'settings') html = renderSettings();
-  root.innerHTML = html;
+  root.innerHTML = activeAnnouncementHTML() + html;
   if(ui.view === 'dashboard' && isLoggedIn()) startHeroClock(); else stopHeroClock();
   if(quiz.animateNext) quiz.animateNext = false;
   maybeAutoLoadComments();
@@ -3724,6 +4479,12 @@ function renderModal(){
     root.innerHTML = contactModalHTML();
   } else if(ui.modal.type === 'admin-account'){
     root.innerHTML = adminAccountModalHTML(ui.modal.id);
+  } else if(ui.modal.type === 'admin-add-account'){
+    root.innerHTML = adminAddAccountModalHTML();
+  } else if(ui.modal.type === 'admin-password'){
+    root.innerHTML = adminPasswordModalHTML(ui.modal.id);
+  } else if(ui.modal.type === 'admin-confirm'){
+    root.innerHTML = adminConfirmModalHTML(ui.modal);
   }
   const key = modalKey();
   const panel = root.querySelector('.modal-panel');
@@ -4008,9 +4769,37 @@ function handleAction(act, el, ev){
       break;
     }
     case 'share-contact': ui.modal = { type:'contact' }; renderModal(); break;
-    case 'admin-refresh': if(isAdminSession()) adminLoadAll(); break;
+    case 'admin-refresh': if(isAdminSession()){ adminLoadAll(); if(adminUi.tab === 'corrections') adminLoadCorrections(true); else if(adminUi.tab === 'announcement') adminLoadAnnouncement(true); } break;
     case 'admin-logout': if(isAdminSession()) adminLogout(); break;
+    case 'admin-tab': if(isAdminSession()){
+      adminUi.tab = el.dataset.tab || 'accounts';
+      render();
+      if(adminUi.tab === 'corrections' && !adminCorrections.loaded) adminLoadCorrections();
+      else if(adminUi.tab === 'announcement' && !adminAnnouncement.loaded) adminLoadAnnouncement();
+    } break;
     case 'admin-view': if(isAdminSession()){ if(!ui.modal){ dialogReturnFocus = document.activeElement; dialogReturnSelector = focusDescriptor(dialogReturnFocus); } ui.modal = { type:'admin-account', id }; render(); } break;
+    case 'admin-add-account': if(isAdminSession()){ ui.modal = { type:'admin-add-account' }; render(); } break;
+    case 'admin-submit-add': if(isAdminSession()) adminSubmitCreate(); break;
+    case 'admin-open-pass': if(isAdminSession()){ ui.modal = { type:'admin-password', id }; render(); } break;
+    case 'admin-submit-pass': if(isAdminSession()) adminSubmitPassword(id); break;
+    case 'admin-open-disable': if(isAdminSession()){ ui.modal = { type:'admin-confirm', kind:'disable', id }; render(); } break;
+    case 'admin-open-reset': if(isAdminSession()){ ui.modal = { type:'admin-confirm', kind:'reset', id }; render(); } break;
+    case 'admin-open-delete': if(isAdminSession()){ ui.modal = { type:'admin-confirm', kind:'delete', id }; render(); } break;
+    case 'admin-confirm-disable': if(isAdminSession()) adminRunDisable(id); break;
+    case 'admin-confirm-reset': if(isAdminSession()) adminRunReset(id); break;
+    case 'admin-confirm-delete': if(isAdminSession()) adminRunDelete(id); break;
+    case 'admin-enable': if(isAdminSession()) adminRunEnable(id); break;
+    case 'admin-export-csv': if(isAdminSession()) adminExportData('csv'); break;
+    case 'admin-export-json': if(isAdminSession()) adminExportData('json'); break;
+    case 'admin-load-corrections': if(isAdminSession()) adminLoadCorrections(true); break;
+    case 'admin-load-announcement': if(isAdminSession()) adminLoadAnnouncement(true); break;
+    case 'admin-announcement-publish': if(isAdminSession()) adminSaveAnnouncement(true); break;
+    case 'admin-announcement-stop': if(isAdminSession()) adminSaveAnnouncement(false); break;
+    case 'announcement-dismiss': {
+      const d = siteAnnouncement.data;
+      if(d && d.id){ try{ localStorage.setItem('stage1_review_announcement_dismissed_v1', d.id); }catch(_){} }
+      renderView();
+    } break;
     case 'go': go(el.dataset.view); break;
     case 'go-points-subject': ui.points = { q:'', subject:el.dataset.subject || 'all', mastery:'all', favOnly:false, limit:30 }; go('points'); break;
     case 'go-quiz-subject': ui.quizSetup = { subject:el.dataset.subject || 'all', chapter:'all', type:'all', scope:'all', shuffle:true, size:ui.quizSetup.size || 20 }; ui.view === 'quiz' ? render() : go('quiz'); break;
@@ -4132,7 +4921,9 @@ async function handleSyncLogin(){
     enterAdminSession(adminKey);
     return;
   }
+  await loadAccountRegistry(true);
   if(!ACCOUNTS[name] || name === 'local'){ toast('账号不存在，请检查账号名（例如 longswear、stage01、u01）', 'error'); accEl.focus(); return; }
+  if(ACCOUNTS[name].disabled){ toast('该账号已停用，请联系管理员', 'error'); accEl.focus(); return; }
   if(!passphrase || passphrase.length < 6){ toast('请输入正确的密码（至少 6 位）', 'warn'); passEl.focus(); return; }
   if(!token){ toast('网页内置访问令牌缺失，请刷新页面重试', 'error'); return; }
   if(syncRuntime.syncing){ toast('正在同步，请稍候', 'warn'); return; }
@@ -4161,6 +4952,7 @@ async function handleSyncLogin(){
     render();
     toast(out.res.pushed ? `已登录账号 ${name}，并上传最新进度` : `已登录账号 ${name}，云端进度已同步`, 'success');
     reportAdminAccessSafe(activeAccount, cfg.sync && cfg.sync.passphrase);
+    reportAdminSyncStatusSafe(activeAccount, { lastSyncAt:Date.now() });
   }catch(err){
     syncRuntime.syncing = false;
     let msg = (err && err.message) || '登录失败';
@@ -4194,7 +4986,9 @@ async function handleGateLogin(){
     enterAdminSession(adminKey);
     return;
   }
+  await loadAccountRegistry(true);
   if(!ACCOUNTS[name] || name === 'local'){ authGateError = '账号不存在，请检查账号名（例如 longswear、stage01、u01）'; render(); const el = $('#gateAccount'); if(el) el.focus(); return; }
+  if(ACCOUNTS[name].disabled){ authGateError = '该账号已停用，请联系管理员'; render(); const el = $('#gateAccount'); if(el) el.focus(); return; }
   if(!passphrase || passphrase.length < 6){ authGateError = '请输入正确的密码（至少 6 位）'; render(); const el = $('#gatePass'); if(el) el.focus(); return; }
   if(!token){ authGateError = '网页内置访问令牌缺失，请刷新页面重试'; render(); return; }
   authGateError = '';
@@ -4223,6 +5017,7 @@ async function handleGateLogin(){
     render();
     toast(out.res.pushed ? `已登录账号 ${name}，并上传最新进度` : `已登录账号 ${name}，云端进度已同步`, 'success');
     reportAdminAccessSafe(activeAccount, cfg.sync && cfg.sync.passphrase);
+    reportAdminSyncStatusSafe(activeAccount, { lastSyncAt:Date.now() });
   }catch(err){
     syncRuntime.syncing = false;
     let msg = (err && err.message) || '登录失败';
@@ -4290,6 +5085,8 @@ document.addEventListener('change', e => {
   if(t.id === 'pointsMastery'){ ui.points.mastery = t.value; ui.points.limit = 30; renderView(); }
   else if(t.id === 'quizChapter'){ ui.quizSetup.chapter = t.value || 'all'; renderView(); }
   else if(t.id === 'quizShuffle'){ ui.quizSetup.shuffle = t.checked; }
+  else if(t.id === 'adminSort'){ adminUi.sort = t.value || 'name_asc'; const wrap = $('#adminAccountListWrap'); if(wrap) wrap.innerHTML = adminAccountListHTML(); const c = $('#adminListCount'); if(c) c.textContent = adminListCountText(); }
+  else if(t.id === 'adminFilter'){ adminUi.filter = t.value || 'all'; const wrap = $('#adminAccountListWrap'); if(wrap) wrap.innerHTML = adminAccountListHTML(); const c = $('#adminListCount'); if(c) c.textContent = adminListCountText(); }
   else if(t.id === 'syncAuto'){ cfg.sync.auto = t.checked; saveConfig(); renderSidebar(); renderTopbar(); refreshSettingsSyncUI(); }
   else if(t.id === 'importFile'){ handleImportFile(t.files && t.files[0]); t.value = ''; }
 });
@@ -4301,6 +5098,10 @@ document.addEventListener('input', e => {
   } else if(t && t.id === 'quizSearchInput'){
     ui.quizSearch.q = t.value; ui.quizSearch.limit = 20;
     renderQuizSearchResults();
+  } else if(t && t.id === 'adminSearch'){
+    adminUi.q = t.value;
+    const wrap = $('#adminAccountListWrap'); if(wrap) wrap.innerHTML = adminAccountListHTML();
+    const c = $('#adminListCount'); if(c) c.textContent = adminListCountText();
   }
 });
 document.addEventListener('keydown', e => {
@@ -4368,7 +5169,25 @@ function init(){
   try{ if(hasLocalIdentity) localStorage.setItem(ACCOUNT_META_KEY, activeAccount); }catch(_){}
   ui.view = parseHash();
   render();
-  if(isAdminSession()) adminLoadAll();
+  if(isAdminSession()){ adminLoadAll(); }
+  else{
+    loadSiteAnnouncement();
+    loadAccountRegistry().then(() => {
+      if(activeAccount === ADMIN_ACCOUNT) return;
+      if(activeAccount !== 'local' && accountInfo(activeAccount).disabled){
+        authGateError = '该账号已停用，请联系管理员';
+        ui.modal = { type:'login-gate' };
+        render();
+        return;
+      }
+      if(cfg.sync.enabled && hasSyncCreds(cfg.sync)){
+        render();
+        setTimeout(() => { if(!syncRuntime.syncing) doSync('load', { silent:true }); }, 80);
+      } else if(!isLoggedIn()){
+        render();
+      }
+    });
+  }
   tickMockTimer();
   window.addEventListener('hashchange', () => {
     const v = parseHash();
@@ -4376,7 +5195,6 @@ function init(){
     if(v !== 'quiz' && quiz.active) stopQuizSilently();
     ui.view = v; render(); window.scrollTo(0,0);
   });
-  if(cfg.sync.enabled && hasSyncCreds(cfg.sync)) setTimeout(() => doSync('load', { silent:true }), 500);
   setInterval(() => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && !document.hidden) doSync('interval', { silent:true }); }, SYNC_INTERVAL_MS);
   document.addEventListener('visibilitychange', () => { if(!document.hidden && cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('focus', { silent:true }); });
   window.addEventListener('online', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('online', { silent:true }); });
@@ -4385,12 +5203,12 @@ function init(){
     if(e.key === ADMIN_SESSION_KEY && !e.newValue && activeAccount === ADMIN_ACCOUNT){
       adminKeyCache = ''; try{ sessionStorage.removeItem(ADMIN_KEY_SESSION_KEY); }catch(_){}
       activeAccount = 'local'; state = loadState('local'); cfg = loadConfig('local');
-      ui.modal = null; adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
+      ui.modal = null; resetAdminState();
       render(); return;
     }
     if(e.key === ACCOUNT_META_KEY && e.newValue && e.newValue !== activeAccount){
       const nextAccount = normalizeAccountName(e.newValue);
-      activeAccount = ACCOUNTS[nextAccount] ? nextAccount : 'local';
+      activeAccount = (ACCOUNTS[nextAccount] || accountNameValid(nextAccount)) ? nextAccount : 'local';
       state = loadState(activeAccount);
       cfg = loadConfig(activeAccount);
       mock = loadMock(); startMockTimer();
