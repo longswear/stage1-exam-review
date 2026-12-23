@@ -1813,13 +1813,13 @@ function renderSidebar(){
       <span class="sync-dot ${s.dot}"></span>
       <span style="min-width:0"><b>${esc(s.title)}</b><small>${esc(s.detail)}</small></span>
     </button>
-    <div class="side-foot">${TOTAL_POINTS} 个考点 · ${TOTAL_QUESTIONS} 道题<br>数据只保存在你的浏览器与你的私有加密文件里<span class="side-ver">v${esc(DB.meta?.version || '6.6.7')} · by longswear</span></div>`;
+    <div class="side-foot">${TOTAL_POINTS} 个考点 · ${TOTAL_QUESTIONS} 道题<br>数据只保存在你的浏览器与你的私有加密文件里<span class="side-ver">v${esc(DB.meta?.version || '6.6.6')} · by longswear</span></div>`;
 }
 function renderTopbar(){
   const root = $('#mobileTop'); if(!root) return;
   const s = syncVisual();
   root.innerHTML = `
-    <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span class="mt-brand-text"><b>一阶段考试复习</b><small>v${esc(DB.meta?.version || '6.6.7')} · by longswear</small></span></div>
+    <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span class="mt-brand-text"><b>一阶段考试复习</b><small>v${esc(DB.meta?.version || '6.6.6')} · by longswear</small></span></div>
     <button type="button" class="mt-sync" data-action="go" data-view="settings"><span class="sync-dot ${s.dot}"></span><span>${esc(s.title)}</span></button>`;
 }
 function render(){
