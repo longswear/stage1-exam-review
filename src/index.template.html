@@ -3456,7 +3456,7 @@ function endQuiz(){
   if(answered) toast(`已结束本次练习，已答 ${answered} 题已保存`, 'success');
 }
 function canAdvanceQuiz(){
-  return ui.view === 'quiz' && quiz.active && quiz.answered && !ui.modal && !recite.active
+  return isLoggedIn() && ui.view === 'quiz' && quiz.active && quiz.answered && !ui.modal && !recite.active
     && !!document.querySelector('.q-card [data-action="quiz-next"]');
 }
 
