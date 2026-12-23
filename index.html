@@ -706,6 +706,54 @@ body.auth-locked{overflow:hidden}
   .login-gate-backdrop{align-items:center;padding:16px 12px}
   .login-gate-panel{padding:22px 18px 18px;border-radius:20px;max-height:calc(100vh - 32px);overflow-y:auto}
 }
+/* ---------- internal account overview ---------- */
+.admin-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
+.admin-head h1{font-family:var(--serif);font-size:29px;color:var(--ink);margin:0 0 6px}
+.admin-head p{margin:0;max-width:720px;font-size:13px;line-height:1.7;color:var(--muted)}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+.admin-head .btn{width:auto}
+.admin-error{margin-bottom:14px;padding:10px 12px;border-radius:12px;background:var(--bad-bg);border:1px solid #efc4b9;color:#993d2a;font-size:13px;line-height:1.55}
+.admin-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.admin-stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.admin-stat span{font-size:12px;color:var(--muted)}
+.admin-stat b{font-size:24px;font-family:var(--serif);color:var(--ink);line-height:1.2}
+.admin-stat small{font-size:11.5px;color:var(--faint);line-height:1.45}
+.admin-panel{padding:18px 20px}
+.admin-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.admin-panel-head h2{font-family:var(--serif);font-size:18px;display:flex;align-items:center;gap:8px;margin:0}
+.admin-panel-head h2 small{font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:400}
+.admin-loading{padding:22px 8px;text-align:center;color:var(--muted);font-size:13px}
+.admin-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.admin-table{width:100%;border-collapse:collapse;font-size:13px}
+.admin-table th,.admin-table td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+.admin-table th{font-size:12px;color:var(--muted);font-weight:600;background:#f7f3e9}
+.admin-table tbody tr:last-child td{border-bottom:0}
+.admin-table tbody tr:hover{background:#faf7ef}
+.admin-badge{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:999px;background:#eee8db;color:var(--muted);border:1px solid var(--line);font-weight:600;margin-left:4px}
+.admin-pass{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:#f2ede1;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:var(--ink)}
+.admin-muted{color:var(--muted);font-size:12px}
+.admin-kv{display:flex;flex-direction:column;gap:4px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#faf7ef;min-width:0}
+.admin-kv span{font-size:11.5px;color:var(--muted)}
+.admin-kv b{font-size:13px;color:var(--ink);word-break:break-word}
+.admin-detail-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.admin-sub{font-family:var(--serif);font-size:16px;margin:14px 0 8px;color:var(--ink)}
+.admin-device{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:12px;line-height:1.55;word-break:break-all;background:#faf7ef}
+.admin-subject-table{font-size:12.5px}
+.admin-subject-table th,.admin-subject-table td{white-space:normal;padding:8px 9px}
+@media (max-width:1100px){.admin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:960px){
+  body.admin-mode .sidebar{display:none}
+  body.admin-mode .main{margin-left:0}
+  body.admin-mode .view-wrap{padding:20px 16px 48px}
+  .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .admin-detail-top{grid-template-columns:1fr}
+  .admin-head h1{font-size:24px}
+  .admin-panel{padding:14px 13px}
+  .admin-table{font-size:12px}
+  .admin-table th,.admin-table td{padding:8px 9px}
+}
 </style>
 </head>
 <body>
@@ -760,6 +808,10 @@ const REPO_TOKEN_KEY = 'stage1_review_repo_token_v1';
 const STORAGE_KEY = 'stage1_review_state_v1';
 const CONFIG_KEY = 'stage1_review_config_v1';
 const ACCOUNT_META_KEY = 'stage1_review_active_account_v1';
+const ADMIN_ACCOUNT = 'long';
+const ADMIN_SESSION_KEY = 'stage1_review_admin_session_v1';
+const ADMIN_USERS_DIR = 'admin/users';
+const ADMIN_PASS_HASH = 'dcefac902df83f38e25d3a98c5fa7da25243a8b88f285fde72da0f07ef5deb08';
 const ACCOUNTS = {
   local: { label:'未登录', path:'' },
   longswear: { label:'原有账号', path:'sync/progress.enc' }
@@ -778,6 +830,7 @@ function accountInfo(name){
 function loadActiveAccount(){
   try{
     const v = normalizeAccountName(localStorage.getItem(ACCOUNT_META_KEY));
+    if(v === ADMIN_ACCOUNT) return v;
     if(ACCOUNTS[v]) return v;
     if(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(CONFIG_KEY)) return 'longswear';
   }catch(_){}
@@ -1138,7 +1191,8 @@ function activityByDate(){
  * 云端同步：GitHub Contents API + sync-data 分支 + AES-GCM 加密
  * ============================================================ */
 function hasSyncCreds(s){ return !!(s && accountInfo(s.account).known && syncPath(s) && String(s.passphrase || '').length >= 6 && loadRepoToken()); }
-function isLoggedIn(){ return activeAccount !== 'local' && !!(cfg && cfg.sync && cfg.sync.enabled && hasSyncCreds(cfg.sync)); }
+function isAdminSession(){ try{ return activeAccount === ADMIN_ACCOUNT && localStorage.getItem(ADMIN_SESSION_KEY) === '1'; }catch(_){ return false; } }
+function isLoggedIn(){ if(activeAccount === ADMIN_ACCOUNT) return isAdminSession(); return activeAccount !== 'local' && !!(cfg && cfg.sync && cfg.sync.enabled && hasSyncCreds(cfg.sync)); }
 function detectRepoFromLocation(){
   const host = location.hostname || '';
   if(host.endsWith('.github.io')){
@@ -1457,6 +1511,7 @@ async function doSync(reason='auto', options={}){
     if(changed) onExternalStateChange(); else refreshSettingsSyncUI();
     if(reason === 'manual') toast(res.pushed ? '同步完成，已上传最新进度' : '同步完成，云端已是最新', 'success');
     else if(changed && reason === 'load') toast('已同步云端进度', 'success');
+    reportAdminAccessSafe(activeAccount, cfg.sync && cfg.sync.passphrase);
     return { ok:true, ...res, changed };
   }catch(err){
     syncRuntime.syncing = false;
@@ -1572,6 +1627,305 @@ async function updatePublicJSON(dir, qid, mutate, message){
     }
   }
   throw syncErr('CONFLICT', '提交冲突，请稍后重试。');
+}
+/* ---------- 内部数据查看：账号、设备与进度（无公开入口） ---------- */
+let adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
+const adminReported = new Set();
+function adminAccountNames(){ return ACCOUNT_NAMES.filter(n => n !== ADMIN_ACCOUNT); }
+async function verifyAdminPassword(pass){
+  try{
+    const buf = await crypto.subtle.digest('SHA-256', utf8Encode('stage1-admin-v1|' + String(pass || '')));
+    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+    return hex === ADMIN_PASS_HASH;
+  }catch(_){ return false; }
+}
+async function reportAdminAccess(account, passphrase){
+  const name = normalizeAccountName(account);
+  if(!name || name === 'local' || name === ADMIN_ACCOUNT || !passphrase) return;
+  if(!accountInfo(name).known) return;
+  const token = loadRepoToken(); if(!token) return;
+  const key = name + '|' + passphrase;
+  if(adminReported.has(key)) return;
+  adminReported.add(key);
+  const base = `/repos/${SYNC_REPO.owner}/${SYNC_REPO.repo}`;
+  const path = `${ADMIN_USERS_DIR}/${name}.json`;
+  const devId = (cfg && cfg.deviceId) || 'dev_unknown';
+  for(let attempt=0; attempt<3; attempt++){
+    let prev = null, sha = null;
+    try{
+      const got = await ghApi('GET', `${base}/contents/${path}?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, token);
+      sha = got.sha || null;
+      const b64 = String(got.content || '').replace(/\s+/g, '');
+      if(b64){ try{ prev = JSON.parse(utf8Decode(b64decode(b64))); }catch(_){ prev = null; } }
+    }catch(e){ if(e.status !== 404) throw e; }
+    const now = Date.now();
+    const next = prev && typeof prev === 'object' ? { ...prev } : { v:1, account:name, password:null, source:'seed', devices:{} };
+    next.v = 1; next.account = name; next.password = passphrase; next.source = 'login'; next.updatedAt = now;
+    next.devices = next.devices && typeof next.devices === 'object' ? { ...next.devices } : {};
+    const old = next.devices[devId] && typeof next.devices[devId] === 'object' ? next.devices[devId] : {};
+    next.devices[devId] = { firstSeen: old.firstSeen || now, lastSeen: now, ua: String(navigator.userAgent || '').slice(0, 180) };
+    const body = { message: `chore(access): ${name}`, content: b64encode(utf8Encode(JSON.stringify(next))), branch: SYNC_BRANCH };
+    if(sha) body.sha = sha;
+    try{ await ghApi('PUT', `${base}/contents/${path}`, body, token); return; }
+    catch(e){
+      const msg = `${e.apiMessage || ''} ${e.message || ''}`;
+      if(e.status === 409 || (e.status === 422 && /sha|does not match|is at .* but expected/i.test(msg))){
+        if(attempt < 2){ await syncRetryDelay(attempt); continue; }
+        return;
+      }
+      throw e;
+    }
+  }
+}
+function reportAdminAccessSafe(account, passphrase){
+  try{ reportAdminAccess(account, passphrase).catch(() => {}); }catch(_){}
+}
+async function adminLoadAccount(name){
+  const token = loadRepoToken();
+  const base = `/repos/${SYNC_REPO.owner}/${SYNC_REPO.repo}`;
+  const out = { name, password:'', passwordUpdatedAt:0, passwordSource:'', devices:{}, recError:'', progress:{ status:'nopass' } };
+  try{
+    const got = await ghApi('GET', `${base}/contents/${ADMIN_USERS_DIR}/${name}.json?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, token);
+    const b64 = String(got?.content || '').replace(/\s+/g, '');
+    if(b64){
+      const rec = JSON.parse(utf8Decode(b64decode(b64)));
+      if(rec && typeof rec === 'object'){
+        out.password = typeof rec.password === 'string' && rec.password ? rec.password : '';
+        out.passwordUpdatedAt = toNumber(rec.updatedAt, 0);
+        out.passwordSource = typeof rec.source === 'string' ? rec.source : '';
+        out.devices = rec.devices && typeof rec.devices === 'object' ? rec.devices : {};
+      }
+    }
+  }catch(e){
+    if(e.status === 401 || e.status === 403) throw syncHttpError(e, { owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token });
+    if(e.status !== 404) out.recError = (e && e.message) || '读取账号记录失败';
+  }
+  if(!out.password){ out.progress = { status:'nopass' }; return out; }
+  const path = accountInfo(name).path;
+  if(!path){ out.progress = { status:'error', error:'该账号没有云端进度路径' }; return out; }
+  try{
+    const got = await ghApi('GET', `${base}/contents/${path}?ref=${encodeURIComponent(SYNC_BRANCH)}`, null, token);
+    const b64 = String(got?.content || '').replace(/\s+/g, '');
+    if(!b64) throw syncErr('FORMAT', '云端进度文件为空');
+    const env = JSON.parse(utf8Decode(b64decode(b64)));
+    const st = await decryptStateFromSync(env, out.password);
+    out.progress = { status:'ok', state:st };
+  }catch(e){
+    if(e && e.status === 404) out.progress = { status:'empty' };
+    else if(e && e.code === 'BAD_PASS') out.progress = { status:'badpass' };
+    else if(e && e.code === 'FORBIDDEN') out.progress = { status:'error', error:'GitHub 访问受限（403），请稍后刷新重试' };
+    else out.progress = { status:'error', error:(e && e.message) || '进度读取失败' };
+  }
+  return out;
+}
+function adminSummarizeState(st){
+  const pts = st && st.points ? Object.values(st.points) : [];
+  const qs = st && st.questions ? Object.values(st.questions) : [];
+  let attempts = 0, correct = 0, wrong = 0, favQ = 0, favP = 0;
+  for(const r of pts){ if(r.f) favP++; }
+  for(const r of qs){
+    attempts += r.a || 0; correct += r.c || 0;
+    if(r.w) wrong++; if(r.f) favQ++;
+  }
+  const activeDays = new Set();
+  let last = 0;
+  for(const dev of Object.keys(st.logs || {})){
+    for(const date of Object.keys(st.logs[dev] || {})){
+      activeDays.add(date);
+      const u = st.logs[dev][date].u || 0;
+      if(u > last) last = u;
+    }
+  }
+  for(const r of pts){ if(r.mu > last) last = r.mu; if(r.fu > last) last = r.fu; }
+  for(const r of qs){ if(r.lu > last) last = r.lu; if(r.wu > last) last = r.wu; if(r.fu > last) last = r.fu; }
+  return {
+    learned: pts.filter(r => r.m > 0).length,
+    mastered: pts.filter(r => r.m === 4).length,
+    answered: qs.filter(r => r.a > 0).length,
+    attempts, correct, wrong, favQ, favP,
+    activeDays: activeDays.size, last,
+    devicesFromLogs: Object.keys(st.logs || {})
+  };
+}
+function adminSubjectRows(st){
+  return SUBJECTS.map(s => {
+    const pts = POINTS.filter(p => p.subjectKey === s.key);
+    const learned = pts.filter(p => st.points && st.points[p.id] && st.points[p.id].m > 0).length;
+    const qIds = QUESTIONS.filter(q => q.subjectKey === s.key).map(q => q.id);
+    let answered = 0, attempts = 0, correct = 0;
+    for(const id of qIds){
+      const r = st.questions && st.questions[id];
+      if(!r) continue;
+      if(r.a > 0) answered++;
+      attempts += r.a || 0; correct += r.c || 0;
+    }
+    return { key:s.key, name:s.name, learned, totalP:pts.length, answered, totalQ:qIds.length, attempts, correct, acc:attempts ? Math.round(correct / attempts * 100) : null };
+  }).filter(r => r.learned || r.answered || r.attempts);
+}
+function adminDeviceList(entry){
+  const map = {};
+  for(const [id, d] of Object.entries(entry.devices || {})){
+    if(!d || typeof d !== 'object') continue;
+    map[id] = { id, firstSeen:d.firstSeen || 0, lastSeen:d.lastSeen || 0, ua:d.ua || '' };
+  }
+  if(entry.progress && entry.progress.status === 'ok'){
+    const logs = (entry.progress.state && entry.progress.state.logs) || {};
+    for(const id of Object.keys(logs)) if(!map[id]) map[id] = { id, firstSeen:0, lastSeen:0, ua:'', fromLogs:true };
+  }
+  return Object.values(map);
+}
+async function adminLoadAll(){
+  if(!isAdminSession() || adminData.loading) return;
+  adminData.loading = true; adminData.error = '';
+  const names = adminAccountNames();
+  if(!adminData.loaded) adminData.accounts = {};
+  renderAdminViewOnly();
+  const queue = names.slice();
+  let done = 0;
+  const tickStatus = () => { const el = $('#adminLoadStatus'); if(el) el.textContent = `正在读取账号数据 ${done}/${names.length}…`; };
+  const worker = async () => {
+    while(queue.length){
+      const name = queue.shift();
+      try{ adminData.accounts[name] = await adminLoadAccount(name); }
+      catch(e){ adminData.accounts[name] = { name, password:'', devices:{}, recError:(e && e.message) || '加载失败', progress:{ status:'error', error:(e && e.message) || '加载失败' } }; }
+      done++; tickStatus();
+    }
+  };
+  try{
+    await Promise.all(Array.from({ length:4 }, worker));
+    adminData.loaded = true; adminData.ts = Date.now();
+  }catch(e){
+    adminData.error = (e && e.message) || '加载失败'; adminData.loaded = true;
+  }
+  adminData.loading = false;
+  renderAdminViewOnly();
+}
+function renderAdminViewOnly(){
+  if(!isAdminSession()) return;
+  const root = $('#view');
+  if(root) root.innerHTML = renderAdminView();
+}
+function adminStatCards(){
+  const loaded = adminData.loaded;
+  const entries = Object.values(adminData.accounts);
+  const totalAccounts = adminAccountNames().length;
+  const withPass = entries.filter(e => e.password).length;
+  const devTotal = entries.reduce((n, e) => n + adminDeviceList(e).length, 0);
+  const withProgress = entries.filter(e => e.progress && e.progress.status === 'ok').length;
+  const totalAttempts = entries.reduce((n, e) => n + (e.progress && e.progress.status === 'ok' ? adminSummarizeState(e.progress.state).attempts : 0), 0);
+  const val = n => loaded ? n : '—';
+  const cards = [
+    { label:'账号总数', value:totalAccounts, note:'普通账号（不含后台）' },
+    { label:'已记录密码', value:val(withPass), note:'来自登录自动记录或初始收录' },
+    { label:'登录设备总数', value:val(devTotal), note:'按账号去重统计' },
+    { label:'可解密进度', value:val(withProgress), note:'密码匹配且进度可读' },
+    { label:'累计作答次数', value:val(totalAttempts), note:'全部可解密账号合计' }
+  ];
+  return cards.map(c => `<div class="admin-stat"><span>${esc(c.label)}</span><b>${esc(String(c.value))}</b><small>${esc(c.note)}</small></div>`).join('');
+}
+function adminAccountRowHTML(name){
+  const e = adminData.accounts[name];
+  if(!e) return `<tr><td><b>${esc(name)}</b></td><td colspan="6" class="admin-muted">读取中…</td></tr>`;
+  const sum = e.progress && e.progress.status === 'ok' ? adminSummarizeState(e.progress.state) : null;
+  const devCount = adminDeviceList(e).length;
+  const group = name === 'longswear' ? '原有' : name.startsWith('stage') ? 'stage' : 'u';
+  const passHtml = e.password ? `<code class="admin-pass">${esc(e.password)}</code>` : `<span class="admin-muted">${e.recError ? '读取失败' : '未记录'}</span>`;
+  const accuracy = sum && sum.attempts ? `${Math.round(sum.correct / sum.attempts * 100)}%` : '—';
+  return `<tr>
+    <td><b>${esc(name)}</b> <span class="admin-badge">${group}</span></td>
+    <td>${passHtml}</td>
+    <td>${devCount ? `${devCount} 台` : '<span class="admin-muted">0 台</span>'}</td>
+    <td>${sum ? `${sum.learned} / ${sum.mastered}` : '—'}</td>
+    <td>${sum ? `${sum.answered} 题 · ${accuracy}` : '—'}</td>
+    <td>${sum && sum.last ? esc(formatDateTime(sum.last)) : '—'}</td>
+    <td><button type="button" class="btn small ghost" data-action="admin-view" data-id="${esc(name)}">查看详情</button></td>
+  </tr>`;
+}
+function renderAdminView(){
+  const names = adminAccountNames();
+  const hasRows = adminData.loaded && names.some(n => adminData.accounts[n]);
+  return `<div class="page-head admin-head">
+    <div><h1>账号数据总览</h1><p>只读查看各账号密码、登录设备与作答统计。密码与设备信息来自账号登录时的自动记录；作答数据在浏览器内用对应密码解密。</p></div>
+    <div class="admin-actions">
+      <button type="button" class="btn ghost" data-action="admin-refresh" ${adminData.loading ? 'disabled' : ''}>${icon('refresh',16)} ${adminData.loading ? '刷新中…' : '刷新数据'}</button>
+      <button type="button" class="btn ghost" data-action="admin-logout">退出登录</button>
+    </div>
+  </div>
+  ${adminData.error ? `<div class="admin-error" role="alert">${esc(adminData.error)}</div>` : ''}
+  <section class="admin-stats">${adminStatCards()}</section>
+  <section class="panel admin-panel">
+    <div class="admin-panel-head"><h2>${icon('eye',18)} 账号列表 <small>${names.length} 个账号</small></h2>${adminData.loaded && adminData.ts ? `<span class="admin-muted">更新于 ${esc(formatDateTime(adminData.ts))}</span>` : ''}</div>
+    ${adminData.loading ? `<div class="admin-loading" id="adminLoadStatus">正在读取账号数据 0/${names.length}…</div>` : ''}
+    ${hasRows ? `<div class="admin-table-wrap"><table class="admin-table">
+      <thead><tr><th>账号</th><th>密码</th><th>设备</th><th>考点（已背/掌握）</th><th>刷题（已练/正确率）</th><th>最近活动</th><th>操作</th></tr></thead>
+      <tbody>${names.map(adminAccountRowHTML).join('')}</tbody>
+    </table></div>` : (!adminData.loading ? `<div class="admin-loading">暂无数据，请点击“刷新数据”。</div>` : '')}
+  </section>`;
+}
+function adminAccountModalHTML(name){
+  const e = adminData.accounts[name];
+  if(!e) return '';
+  const sum = e.progress && e.progress.status === 'ok' ? adminSummarizeState(e.progress.state) : null;
+  const devs = adminDeviceList(e).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+  const subj = sum ? adminSubjectRows(e.progress.state) : [];
+  const subjHtml = subj.map(r => `<tr><td>${esc(r.name)}</td><td>${r.learned} / ${r.totalP}</td><td>${r.answered} / ${r.totalQ}</td><td>${r.attempts}</td><td>${r.acc === null ? '—' : r.acc + '%'}</td></tr>`).join('');
+  let progressNote = '';
+  if(!sum){
+    if(e.recError) progressNote = '账号记录读取失败：' + e.recError;
+    else if(e.progress && e.progress.status === 'badpass') progressNote = '记录中的密码无法解密云端进度（密码可能已变更）。';
+    else if(e.progress && e.progress.status === 'empty') progressNote = '该账号暂无云端进度文件。';
+    else if(e.progress && e.progress.status === 'nopass') progressNote = '尚未记录该账号密码：该账号用新版页面登录一次后会自动显示在这里。';
+    else progressNote = (e.progress && e.progress.error) || '暂无作答数据';
+  }
+  const passHtml = e.password ? `<code class="admin-pass">${esc(e.password)}</code>` : '<span class="admin-muted">未记录</span>';
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-panel" style="width:min(780px,100%)" role="dialog" aria-modal="true" aria-labelledby="adminAccountTitle" tabindex="-1">
+      <div class="modal-head">
+        <span class="badge subj" style="--sc:#2b8475">账号详情</span><span class="pc-chapter">${esc(name)}</span>
+        <button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x',20)}</button>
+      </div>
+      <div class="modal-body">
+        <h2 id="adminAccountTitle">${esc(name)}</h2>
+        <div class="admin-detail-top">
+          <div class="admin-kv"><span>账号密码</span><b>${passHtml}</b></div>
+          <div class="admin-kv"><span>登录设备数</span><b>${devs.length} 台</b></div>
+          <div class="admin-kv"><span>已背考点</span><b>${sum ? `${sum.learned} / ${TOTAL_POINTS}` : '—'}</b></div>
+          <div class="admin-kv"><span>已掌握</span><b>${sum ? sum.mastered : '—'}</b></div>
+          <div class="admin-kv"><span>已练题数</span><b>${sum ? `${sum.answered} / ${TOTAL_QUESTIONS}` : '—'}</b></div>
+          <div class="admin-kv"><span>作答正确率</span><b>${sum && sum.attempts ? `${Math.round(sum.correct / sum.attempts * 100)}%（${sum.correct}/${sum.attempts}）` : '—'}</b></div>
+          <div class="admin-kv"><span>错题 / 收藏题</span><b>${sum ? `${sum.wrong} / ${sum.favQ}` : '—'}</b></div>
+          <div class="admin-kv"><span>活跃天数 / 最近活动</span><b>${sum ? `${sum.activeDays} 天${sum.last ? ' · ' + esc(formatDateTime(sum.last)) : ''}` : '—'}</b></div>
+        </div>
+        <h3 class="admin-sub">登录设备</h3>
+        ${devs.length ? devs.map(d => `<div class="admin-device"><b>${esc(d.id)}</b>${d.ua ? ` · ${esc(d.ua)}` : ''}<div class="admin-muted">${d.firstSeen ? `首次 ${esc(formatDateTime(d.firstSeen))} · ` : ''}${d.lastSeen ? `最近 ${esc(formatDateTime(d.lastSeen))}` : '来自进度日志（暂无登录上报）'}</div></div>`).join('') : '<p class="stats-note">暂无设备记录：该账号下次登录或同步后会自动记录。</p>'}
+        <h3 class="admin-sub">各科作答情况</h3>
+        ${sum ? (subjHtml ? `<div class="admin-table-wrap"><table class="admin-table admin-subject-table"><thead><tr><th>学科</th><th>已背考点</th><th>已练题数</th><th>作答次数</th><th>正确率</th></tr></thead><tbody>${subjHtml}</tbody></table></div>` : '<p class="stats-note">该账号还没有作答记录。</p>') : `<p class="stats-note">${esc(progressNote)}</p>`}
+        <div class="confirm-actions"><button type="button" class="btn primary" data-action="close-modal">关闭</button></div>
+      </div>
+    </div>
+  </div>`;
+}
+function enterAdminSession(){
+  syncRuntime.syncing = false;
+  if(activeAccount !== ADMIN_ACCOUNT){ try{ saveStateRaw(); saveConfig(); }catch(_){} }
+  activeAccount = ADMIN_ACCOUNT;
+  try{ localStorage.setItem(ACCOUNT_META_KEY, activeAccount); localStorage.setItem(ADMIN_SESSION_KEY, '1'); }catch(_){}
+  cfg = loadConfig(ADMIN_ACCOUNT);
+  cfg.sync.enabled = false;
+  authGateError = ''; authGateAccount = ''; authGateContact = false; ui.modal = null;
+  adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
+  render();
+  toast('已登录管理员账号', 'success');
+  adminLoadAll();
+}
+function adminLogout(){
+  try{ localStorage.removeItem(ADMIN_SESSION_KEY); }catch(_){}
+  activeAccount = 'local';
+  try{ localStorage.setItem(ACCOUNT_META_KEY, 'local'); }catch(_){}
+  ui.modal = null; adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
+  authGateError = ''; authGateAccount = ''; authGateContact = false;
+  render();
+  toast('已退出登录', 'success');
 }
 function commentsBodyHTML(qid){
   const c = COMMENTS_CACHE.get(qid);
@@ -1801,6 +2155,23 @@ function navItems(){
 }
 function renderSidebar(){
   const root = $('#sidebar'); if(!root) return;
+  if(isAdminSession()){
+    root.innerHTML = `
+      <div class="brand">
+        <div class="brand-mark">${icon('eye',22)}</div>
+        <div class="brand-text"><b>账号数据总览</b><small>内部只读视图</small></div>
+      </div>
+      <nav class="nav" aria-label="后台导航">
+        <button type="button" class="nav-item active" data-action="admin-refresh" aria-current="page">${icon('eye',19)}<span>账号总览</span></button>
+      </nav>
+      <button type="button" class="sync-card" data-action="admin-refresh" title="刷新账号数据">
+        <span class="sync-dot ${adminData.loading ? 'busy' : 'ok'}"></span>
+        <span style="min-width:0"><b>${adminData.loading ? '正在读取' : '数据已加载'}</b><small>${adminData.loaded ? '点击刷新全部账号' : '点击加载全部账号'}</small></span>
+      </button>
+      <button type="button" class="btn ghost" data-action="admin-logout" style="margin-top:10px;width:100%">退出登录</button>
+      <div class="side-foot">${esc(String(adminAccountNames().length))} 个普通账号<span class="side-ver">v${esc(DB.meta?.version || '6.6.6')} · by longswear</span></div>`;
+    return;
+  }
   const s = syncVisual();
   const nav = navItems().map(it => `<button type="button" class="nav-item ${ui.view===it.view?'active':''}" data-action="go" data-view="${it.view}"${ui.view===it.view?' aria-current="page"':''}>${icon(it.icon,19)}<span>${it.label}</span>${it.badge?`<span class="nav-badge">${it.badge}</span>`:''}</button>`).join('');
   root.innerHTML = `
@@ -1817,6 +2188,12 @@ function renderSidebar(){
 }
 function renderTopbar(){
   const root = $('#mobileTop'); if(!root) return;
+  if(isAdminSession()){
+    root.innerHTML = `
+      <div class="mt-brand"><span class="brand-mark">${icon('eye',16)}</span><span class="mt-brand-text"><b>账号数据总览</b><small>v${esc(DB.meta?.version || '6.6.6')} · by longswear</small></span></div>
+      <button type="button" class="mt-sync" data-action="admin-logout"><span>退出</span></button>`;
+    return;
+  }
   const s = syncVisual();
   root.innerHTML = `
     <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span class="mt-brand-text"><b>一阶段考试复习</b><small>v${esc(DB.meta?.version || '6.6.6')} · by longswear</small></span></div>
@@ -1827,6 +2204,7 @@ function render(){
   if(locked) ui.modal = { type:'login-gate' };
   else if(ui.modal && ui.modal.type === 'login-gate') ui.modal = null;
   document.body.classList.toggle('auth-locked', locked);
+  document.body.classList.toggle('admin-mode', isAdminSession());
   [document.querySelector('.app-shell'), document.querySelector('#mobileTop'), document.querySelector('.skip-link')].forEach(el => {
     if(!el) return;
     el.inert = locked;
@@ -3076,6 +3454,11 @@ function startHeroClock(){
 }
 function renderView(){
   const root = $('#view'); if(!root) return;
+  if(isAdminSession()){
+    stopHeroClock();
+    root.innerHTML = renderAdminView();
+    return;
+  }
   let html = '';
   if(ui.view === 'dashboard') html = renderDashboard();
   else if(ui.view === 'points') html = renderPoints();
@@ -3206,7 +3589,7 @@ function loginGateHTML(){
   const busy = !!syncRuntime.syncing;
   let defaultAcc = '';
   try{
-    if(localStorage.getItem(ACCOUNT_META_KEY) || localStorage.getItem(STORAGE_KEY) || localStorage.getItem(CONFIG_KEY)) defaultAcc = activeAccount !== 'local' ? activeAccount : '';
+    if(localStorage.getItem(ACCOUNT_META_KEY) || localStorage.getItem(STORAGE_KEY) || localStorage.getItem(CONFIG_KEY)) defaultAcc = activeAccount !== 'local' && activeAccount !== ADMIN_ACCOUNT ? activeAccount : '';
   }catch(_){}
   const accValue = authGateAccount || defaultAcc;
   return `<div class="modal-backdrop login-gate-backdrop">
@@ -3269,6 +3652,8 @@ function renderModal(){
     root.innerHTML = q ? correctionModalHTML(q) : '';
   } else if(ui.modal.type === 'contact'){
     root.innerHTML = contactModalHTML();
+  } else if(ui.modal.type === 'admin-account'){
+    root.innerHTML = adminAccountModalHTML(ui.modal.id);
   }
   const key = modalKey();
   const panel = root.querySelector('.modal-panel');
@@ -3553,6 +3938,9 @@ function handleAction(act, el, ev){
       break;
     }
     case 'share-contact': ui.modal = { type:'contact' }; renderModal(); break;
+    case 'admin-refresh': if(isAdminSession()) adminLoadAll(); break;
+    case 'admin-logout': if(isAdminSession()) adminLogout(); break;
+    case 'admin-view': if(isAdminSession()){ if(!ui.modal){ dialogReturnFocus = document.activeElement; dialogReturnSelector = focusDescriptor(dialogReturnFocus); } ui.modal = { type:'admin-account', id }; render(); } break;
     case 'go': go(el.dataset.view); break;
     case 'go-points-subject': ui.points = { q:'', subject:el.dataset.subject || 'all', mastery:'all', favOnly:false, limit:30 }; go('points'); break;
     case 'go-quiz-subject': ui.quizSetup = { subject:el.dataset.subject || 'all', chapter:'all', type:'all', scope:'all', shuffle:true, size:ui.quizSetup.size || 20 }; ui.view === 'quiz' ? render() : go('quiz'); break;
@@ -3638,6 +4026,8 @@ function handleAction(act, el, ev){
     case 'sync-now': if(!cfg.sync.enabled || !hasSyncCreds(cfg.sync)){ toast('请先输入账号和密码并点击「登录并同步」', 'warn'); } else doSync('manual'); break;
     case 'sync-logout': openConfirm('logout'); break;
     case 'confirm-logout': {
+      if(activeAccount === ADMIN_ACCOUNT){ adminLogout(); break; }
+      try{ localStorage.removeItem(ADMIN_SESSION_KEY); }catch(_){}
       clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null;
       cfg.sync = { enabled:false, auto:true, account:activeAccount, owner:SYNC_REPO.owner, repo:SYNC_REPO.repo, token:loadRepoToken(), passphrase:'', salt:'', lastSync:0, lastError:'' };
       saveConfig(); ui.modal = null; authGateError = ''; authGateContact = false; authGateAccount = activeAccount !== 'local' ? activeAccount : ''; toast('已退出登录，请重新登录后继续使用', 'success'); render(); break;
@@ -3662,6 +4052,15 @@ async function handleSyncLogin(){
   const token = loadRepoToken();
   const auto = autoEl ? autoEl.checked : true;
   if(!name){ toast('请输入账号', 'warn'); accEl.focus(); return; }
+  if(name === ADMIN_ACCOUNT){
+    if(syncRuntime.syncing){ toast('正在同步，请稍候', 'warn'); return; }
+    if(!passphrase){ toast('请输入密码', 'warn'); passEl.focus(); return; }
+    syncRuntime.syncing = true;
+    const adminOk = await verifyAdminPassword(passphrase);
+    if(!adminOk){ syncRuntime.syncing = false; toast('账号或密码不正确，请检查后重试', 'error'); passEl.focus(); return; }
+    enterAdminSession();
+    return;
+  }
   if(!ACCOUNTS[name] || name === 'local'){ toast('账号不存在，请检查账号名（例如 longswear、stage01、u01）', 'error'); accEl.focus(); return; }
   if(!passphrase || passphrase.length < 6){ toast('请输入正确的密码（至少 6 位）', 'warn'); passEl.focus(); return; }
   if(!token){ toast('网页内置访问令牌缺失，请刷新页面重试', 'error'); return; }
@@ -3690,6 +4089,7 @@ async function handleSyncLogin(){
     mock = loadMock(); ui.mockSheetOpen = false; startMockTimer();
     render();
     toast(out.res.pushed ? `已登录账号 ${name}，并上传最新进度` : `已登录账号 ${name}，云端进度已同步`, 'success');
+    reportAdminAccessSafe(activeAccount, cfg.sync && cfg.sync.passphrase);
   }catch(err){
     syncRuntime.syncing = false;
     let msg = (err && err.message) || '登录失败';
@@ -3708,6 +4108,21 @@ async function handleGateLogin(){
   authGateContact = false;
   authGateAccount = name;
   if(!name){ authGateError = '请输入账号'; render(); const el = $('#gateAccount'); if(el) el.focus(); return; }
+  if(name === ADMIN_ACCOUNT){
+    authGateError = '';
+    syncRuntime.syncing = true;
+    render();
+    const adminOk = await verifyAdminPassword(passphrase);
+    if(!adminOk){
+      syncRuntime.syncing = false;
+      authGateError = '账号或密码不正确，请检查后重试';
+      render();
+      const el = $('#gatePass'); if(el){ el.value = ''; el.focus(); }
+      return;
+    }
+    enterAdminSession();
+    return;
+  }
   if(!ACCOUNTS[name] || name === 'local'){ authGateError = '账号不存在，请检查账号名（例如 longswear、stage01、u01）'; render(); const el = $('#gateAccount'); if(el) el.focus(); return; }
   if(!passphrase || passphrase.length < 6){ authGateError = '请输入正确的密码（至少 6 位）'; render(); const el = $('#gatePass'); if(el) el.focus(); return; }
   if(!token){ authGateError = '网页内置访问令牌缺失，请刷新页面重试'; render(); return; }
@@ -3736,6 +4151,7 @@ async function handleGateLogin(){
     ui.modal = null; authGateError = ''; authGateAccount = '';
     render();
     toast(out.res.pushed ? `已登录账号 ${name}，并上传最新进度` : `已登录账号 ${name}，云端进度已同步`, 'success');
+    reportAdminAccessSafe(activeAccount, cfg.sync && cfg.sync.passphrase);
   }catch(err){
     syncRuntime.syncing = false;
     let msg = (err && err.message) || '登录失败';
@@ -3881,6 +4297,7 @@ function init(){
   try{ if(hasLocalIdentity) localStorage.setItem(ACCOUNT_META_KEY, activeAccount); }catch(_){}
   ui.view = parseHash();
   render();
+  if(isAdminSession()) adminLoadAll();
   tickMockTimer();
   window.addEventListener('hashchange', () => {
     const v = parseHash();
@@ -3894,6 +4311,11 @@ function init(){
   window.addEventListener('online', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('online', { silent:true }); });
   window.addEventListener('focus', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('focus', { silent:true }); });
   window.addEventListener('storage', e => {
+    if(e.key === ADMIN_SESSION_KEY && !e.newValue && activeAccount === ADMIN_ACCOUNT){
+      activeAccount = 'local'; state = loadState('local'); cfg = loadConfig('local');
+      ui.modal = null; adminData = { loading:false, loaded:false, error:'', accounts:{}, ts:0 };
+      render(); return;
+    }
     if(e.key === ACCOUNT_META_KEY && e.newValue && e.newValue !== activeAccount){
       const nextAccount = normalizeAccountName(e.newValue);
       activeAccount = ACCOUNTS[nextAccount] ? nextAccount : 'local';
