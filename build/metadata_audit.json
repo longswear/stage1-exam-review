@@ -2,7 +2,7 @@
   "version": "6.6.6.6",
   "chapterKeyStrategy": "每科按教材章节表生成稳定 chapterKey，展示统一使用规范章节名",
   "points": 567,
-  "questions": 1541,
+  "questions": 1567,
   "crossChapterQuestions": [
     "anat-q25",
     "anat-q32",
