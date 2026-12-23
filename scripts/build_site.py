@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "6.0.0"
+VERSION = "6.1.0"
 DATA = ROOT / "data"
 CHAPTERS = json.loads((DATA / "chapters.json").read_text(encoding="utf-8"))
 SRC = ROOT / "src" / "index.template.html"
@@ -469,7 +469,7 @@ def main():
                 "subjects": EXAM_BLUEPRINT,
                 "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；A2 20 题、B1 30 题的分科数量沿用模拟卷结构。",
             },
-            "scopeNote": "v6.0.0 考纲范围：药理抗菌药物章节（第三十九至四十八章）不考并已删除；病理生理学第十七至二十章（肝、肾、脑功能不全及多器官功能障碍）不考并已删除；不补充局部解剖学内容。",
+            "scopeNote": "考纲范围：药理抗菌药物章节（第三十九至四十八章）不考并已删除；病理生理学第十七至二十章（肝、肾、脑功能不全及多器官功能障碍）不考并已删除；不补充局部解剖学内容。",
             "textbookEditions": [
                 "《系统解剖学》第10版", "《生理学》第10版", "《生物化学与分子生物学》第10版",
                 "《病理学》第10版", "《医学免疫学》第8版", "《医学微生物学》第10版",

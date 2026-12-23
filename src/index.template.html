@@ -264,7 +264,9 @@ a{color:inherit}
 .progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand-2),var(--accent));transition:width .25s}
 .q-card{padding:24px 26px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
 .q-card.q-enter{animation:qCardIn .28s cubic-bezier(.22,.8,.3,1) both}
+.q-card.q-enter-prev{animation:qCardInPrev .28s cubic-bezier(.22,.8,.3,1) both}
 @keyframes qCardIn{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:none}}
+@keyframes qCardInPrev{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
 @keyframes qReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 .q-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:12px}
 .q-stem{font-family:var(--serif);font-size:20px;line-height:1.65;font-weight:700}
@@ -1021,7 +1023,10 @@ const COMMENTS_BRANCH = 'sync-data';
 const COMMENTS_CACHE = new Map();
 const COMMENT_MIN = 2, COMMENT_MAX = 300, CORRECTION_MIN = 5, CORRECTION_MAX = 500;
 let recite = { active:false, ids:[], idx:0, revealed:false, title:'考点背诵', stats:{1:0,2:0,3:0,4:0} };
-const syncRuntime = { syncing:false, pushTimer:null };
+const syncRuntime = { syncing:false, pushTimer:null, lastAttemptAt:0 };
+const SYNC_PUSH_DEBOUNCE_MS = 6000;
+const SYNC_INTERVAL_MS = 180000;
+const SYNC_EVENT_MIN_GAP_MS = 45000;
 let authGateError = '';
 let authGateAccount = '';
 let dialogReturnFocus = null;
@@ -1346,8 +1351,8 @@ async function putRemoteSync(sc, envelope, sha){
   }
 }
 function syncRetryDelay(attempt){
-  const base = 320 + Math.floor(Math.random() * 280) + attempt * 260;
-  return new Promise(resolve => setTimeout(resolve, Math.min(3500, base)));
+  const base = 450 + Math.floor(Math.random() * 350) + attempt * 320;
+  return new Promise(resolve => setTimeout(resolve, Math.min(5000, base)));
 }
 const SYNC_LOCK_NAME = 'stage1-review-sync-v1';
 async function withSyncLock(fn){
@@ -1366,7 +1371,7 @@ async function syncWithConfig(sc, localState){
   ensureCrypto();
   if(!hasSyncCreds(sc)) throw syncErr('INVALID', '请填写有效的账号和至少 6 位密码。');
   const target = syncTarget(sc);
-  const maxAttempts = 8;
+  const maxAttempts = 10;
   for(let attempt=0; attempt<maxAttempts; attempt++){
     const remote = await fetchRemoteSync(target);
     let remoteState = null;
@@ -1418,12 +1423,17 @@ function refreshLocalStateFromStorage(){
     return true;
   }catch(_){ return false; }
 }
+function autoSyncDue(minGap = SYNC_EVENT_MIN_GAP_MS){
+  const last = Math.max(cfg.sync.lastSync || 0, syncRuntime.lastAttemptAt || 0);
+  return Date.now() - last >= minGap;
+}
 async function doSync(reason='auto', options={}){
   const silent = options.silent !== false;
   if(syncRuntime.syncing) return { ok:false, busy:true };
   if(!cfg.sync.enabled || !hasSyncCreds(cfg.sync)) return { ok:false, skipped:true };
   if(!cfg.sync.auto && reason !== 'manual') return { ok:false, skipped:true };
   syncRuntime.syncing = true;
+  syncRuntime.lastAttemptAt = Date.now();
   renderSidebar(); renderTopbar(); refreshSettingsSyncUI();
   try{
     const res = await withSyncLock(async () => {
@@ -1456,7 +1466,7 @@ async function doSync(reason='auto', options={}){
 function scheduleSync(){
   if(!cfg.sync.enabled || !cfg.sync.auto || !hasSyncCreds(cfg.sync)) return;
   clearTimeout(syncRuntime.pushTimer);
-  syncRuntime.pushTimer = setTimeout(() => { doSync('push', { silent:true }); }, 1800);
+  syncRuntime.pushTimer = setTimeout(() => { doSync('push', { silent:true }); }, SYNC_PUSH_DEBOUNCE_MS);
 }
 
 /* ============================================================
@@ -2055,7 +2065,7 @@ function beginQuiz(pool, config){
   const fullPool = expandB1Groups(pool);
   const picked = pickQuizItems(fullPool, size, config.shuffle !== false);
   quiz = { active:true, finished:false, config:{ ...config }, queue:arrangeQuizItems(picked, config.shuffle !== false),
-    idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, group:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:Date.now(), animateNext:true };
+    idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, group:null, b1Runs:{}, correctCount:0, answeredCount:0, wrongIds:[], startTs:Date.now(), animateNext:true, animateDir:'next' };
   if(ui.view !== 'quiz'){ location.hash = 'quiz'; } else render();
   window.scrollTo(0,0);
 }
@@ -2209,15 +2219,20 @@ function b1GroupAt(idx){
   return { gid, title:q.groupTitle || '', start, end, members };
 }
 function b1StateFor(group){
-  if(!quiz.group || quiz.group.gid !== group.gid || quiz.group.start !== group.start){
+  if(!quiz.b1Runs) quiz.b1Runs = {};
+  const key = group.gid + '|' + group.start;
+  let gs = quiz.b1Runs[key];
+  if(!gs){
     const states = {};
     for(const m of group.members) states[m.q.id] = { answered:false, chosen:-1, revealMode:'', revealUndo:null };
-    quiz.group = { gid:group.gid, start:group.start, states };
+    gs = { gid:group.gid, start:group.start, states };
+    quiz.b1Runs[key] = gs;
   }
   for(const m of group.members){
-    if(!quiz.group.states[m.q.id]) quiz.group.states[m.q.id] = { answered:false, chosen:-1, revealMode:'', revealUndo:null };
+    if(!gs.states[m.q.id]) gs.states[m.q.id] = { answered:false, chosen:-1, revealMode:'', revealUndo:null };
   }
-  return quiz.group;
+  quiz.group = gs;
+  return gs;
 }
 function syncB1Answered(group, gs){
   quiz.answered = group.members.every(m => !!(gs.states[m.q.id] && gs.states[m.q.id].answered));
@@ -2230,6 +2245,10 @@ function scrollB1Sub(qid, behavior){
 function refreshQuizKeepingB1(qid){
   renderView();
   scrollB1Sub(qid, 'nearest');
+}
+function quizEnterClass(){
+  if(!quiz.animateNext) return '';
+  return quiz.animateDir === 'prev' ? ' q-enter-prev' : ' q-enter';
 }
 function renderQuizB1Group(group){
   const gs = b1StateFor(group);
@@ -2311,16 +2330,16 @@ function renderQuizB1Group(group){
       </div>
       <span class="quiz-top-spacer" aria-hidden="true"></span>
     </div>
-    <div class="q-card b1-group-card${quiz.animateNext ? ' q-enter' : ''}">
-      <div class="mock-q-banner b1-group-banner"><b>B1 共用选项配伍题 · 同页作答</b><span>${esc(firstQ.groupTitle || group.title || '')} · 本页 ${group.members.length} 道小题共用下列 A–E 选项，选项顺序固定、不逐题打乱。全部小题作答后按空格或左滑进入下一组。</span></div>
+    <div class="q-card b1-group-card${quizEnterClass()}">
+      <div class="mock-q-banner b1-group-banner"><b>B1 共用选项配伍题 · 同页作答</b><span>${esc(firstQ.groupTitle || group.title || '')} · 本页 ${group.members.length} 道小题共用下列 A–E 选项，选项顺序固定、不逐题打乱。右滑上一组；左滑可直接跳下一组（未全部作答也可跳过）；全部作答后按空格进入下一组。</span></div>
       <div class="b1-shared-box" role="group" aria-label="本组共用选项 A 到 E">
         <div class="b1-shared-head"><b>共用选项 A–E</b><span>同组各小题共用，顺序固定</span></div>
         <ol class="b1-shared-list">${sharedOpts.map((o, i) => `<li><span class="letter">${letters[i]}</span><span>${esc(o)}</span></li>`).join('')}</ol>
       </div>
       ${subHTML}
       ${allDone
-        ? `<div class="q-actions b1-group-actions"><span class="q-next-hint"><span class="hint-desktop">按 <kbd>空格键</kbd> ${hint}</span><span class="hint-mobile">左滑屏幕${hint}</span></span><button type="button" class="btn primary" data-action="quiz-next">${nextLabel} ${icon('arrowRight',16)}</button></div>`
-        : `<div class="b1-group-wait">本页 B1 共 ${group.members.length} 小题，已完成 ${doneCount} 小题；全部作答后可按空格或左滑进入下一${isLast ? '步查看结果' : '组'}。</div>`}
+        ? `<div class="q-actions b1-group-actions"><span class="q-next-hint"><span class="hint-desktop">按 <kbd>空格键</kbd> ${hint}</span><span class="hint-mobile">左滑屏幕下一组 · 右滑上一组</span></span><button type="button" class="btn primary" data-action="quiz-next">${nextLabel} ${icon('arrowRight',16)}</button></div>`
+        : `<div class="b1-group-wait">本页 B1 共 ${group.members.length} 小题，已完成 ${doneCount} 小题；右滑上一组，左滑可直接跳到下一${isLast ? '步查看结果' : '组'}（未完成也可跳过）；全部作答后可按空格进入下一${isLast ? '步查看结果' : '组'}。</div>`}
     </div>
   </div>`;
 }
@@ -2388,7 +2407,7 @@ function renderQuizSession(){
       </div>
       <button type="button" class="icon-btn star-btn ${fav?'on':''}" data-action="quiz-toggle-fav" data-id="${q.id}" title="${fav?'取消收藏本题':'收藏本题'}">${icon('star',19)}</button>
     </div>
-    <div class="q-card${quiz.animateNext ? ' q-enter' : ''}">
+    <div class="q-card${quizEnterClass()}">
       ${b1Banner}
       <div class="q-meta">
         <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
@@ -2399,7 +2418,7 @@ function renderQuizSession(){
       <div class="q-options">${opts}</div>
       ${revealRow}
       ${feedback}
-      ${answered ? `<div class="q-actions"><span class="q-next-hint"><span class="hint-desktop">按 <kbd>空格键</kbd> ${isLast ? '查看结果' : '进入下一题'}</span><span class="hint-mobile">${isLast ? '左滑屏幕查看结果' : '左滑屏幕进入下一题'}</span></span><button type="button" class="btn primary" data-action="quiz-next">${nextLabel} ${icon('arrowRight',16)}</button></div>` : ''}
+      ${answered ? `<div class="q-actions"><span class="q-next-hint"><span class="hint-desktop">按 <kbd>空格键</kbd> ${isLast ? '查看结果' : '进入下一题'}</span><span class="hint-mobile">${isLast ? '左滑屏幕查看结果' : '左滑屏幕进入下一题'} · 右滑上一题</span></span><button type="button" class="btn primary" data-action="quiz-next">${nextLabel} ${icon('arrowRight',16)}</button></div>` : ''}
     </div>
   </div>`;
 }
@@ -2420,7 +2439,7 @@ function renderQuizSummary(){
   return `<div class="panel summary">
     <div class="eyebrow">本组完成</div>
     <div class="sum-score">${scored ? acc : '—'}${scored ? '<span style="font-size:22px">%</span>' : ''}</div>
-    <div class="sum-label">正确率 · 共 ${total} 题，计分 ${scored} 题，答对 ${correct} 题${neutral ? `，另有 ${neutral} 题只看解析不计分` : ''}</div>
+    <div class="sum-label">正确率 · 共 ${total} 题，计分 ${scored} 题，答对 ${correct} 题${neutral ? `，另有 ${neutral} 题未计分（只看解析或左滑跳过）` : ''}</div>
     <div class="sum-stats">
       <div class="sum-stat"><b>${total}</b><small>本组题量</small></div>
       <div class="sum-stat"><b>${scored}</b><small>计分题</small></div>
@@ -3006,7 +3025,7 @@ function renderSettings(){
           <div class="field"><label for="syncAccount">账号</label><input id="syncAccount" type="text" value="${activeAccount !== 'local' ? esc(activeAccount) : ''}" placeholder="例如 stage01" autocomplete="username" spellcheck="false"></div>
           <div class="field"><label for="syncPass">密码（同步口令，至少 6 位）</label><input id="syncPass" type="password" value="${esc(s.passphrase)}" placeholder="输入该账号的密码" autocomplete="current-password" spellcheck="false"></div>
           <div class="field full"><small>账号不区分大小写，会自动转成小写；密码区分大小写，同时作为云端加密口令。仓库访问令牌已内置在页面代码中，不再需要每台设备单独填写。账号和密码只保存在当前浏览器；忘记密码后无法找回，只能重置该账号进度。</small></div>
-          <label class="checkline full"><input type="checkbox" id="syncAuto" ${s.auto?'checked':''}> 自动同步（修改后约 2 秒上传，打开页面 / 切回页面时自动合并）</label>
+          <label class="checkline full"><input type="checkbox" id="syncAuto" ${s.auto?'checked':''}> 自动同步（停止操作约 6 秒后上传；每 3 分钟自动合并一次，打开 / 切回页面时也会同步，切回最快间隔 45 秒）</label>
         </div>
         <div class="sync-btns">
           <button type="button" class="btn primary" data-action="sync-login">${icon('cloud',16)} ${connected ? '重新登录并同步' : '登录并同步'}</button>
@@ -3313,6 +3332,7 @@ function answerCurrent(i){
   const correct = chosenOrig === q.answer;
   const hadWrong = isWrongQ(q.id);
   quiz.chosen = i; quiz.answered = true; quiz.revealMode = ''; quiz.revealUndo = null; quiz.answeredCount += 1;
+  item.run = { answered:true, chosen:i, revealMode:'', revealUndo:null };
   if(correct) quiz.correctCount += 1; else quiz.wrongIds.push(q.id);
   answerQuestion(q.id, correct);
   if(correct && hadWrong) toast('答对了，已自动移出错题本', 'success');
@@ -3338,6 +3358,7 @@ function revealCurrent(mode){
   quiz.wrongIds.push(q.id);
   quiz.revealUndo = snapshotRevealState(q.id);
   quiz.revealMode = mode === 'point' ? 'point' : 'answer';
+  item.run = { answered:true, chosen:-1, revealMode:quiz.revealMode, revealUndo:quiz.revealUndo };
   answerQuestion(q.id, false);
   if(mode === 'point' && POINT_BY_ID.has(q.pointId)){
     openPointModal(q.pointId);
@@ -3352,6 +3373,7 @@ function revealNeutral(){
   if(!quiz.active || quiz.answered) return;
   const item = quiz.queue[quiz.idx]; if(!item) return;
   quiz.chosen = -1; quiz.answered = true; quiz.revealMode = 'neutral'; quiz.revealUndo = null;
+  item.run = { answered:true, chosen:-1, revealMode:'neutral', revealUndo:null };
   renderView();
   window.scrollTo({ top:0, behavior:'smooth' });
 }
@@ -3369,6 +3391,8 @@ function undoRevealPenalty(){
   quiz.answeredCount = Math.max(0, quiz.answeredCount - 1);
   quiz.wrongIds = quiz.wrongIds.filter(x => x !== qid);
   quiz.revealMode = 'neutral'; quiz.revealUndo = null;
+  const item = quiz.queue[quiz.idx];
+  if(item) item.run = { answered:true, chosen:-1, revealMode:'neutral', revealUndo:null };
   commit(); renderView();
   toast('已撤销判错：本题改为只看解析，不计分', 'success');
 }
@@ -3437,17 +3461,46 @@ function undoB1Reveal(qid){
   commit(); refreshQuizKeepingB1(qid);
   toast('已撤销判错：本题改为只看解析，不计分', 'success');
 }
-function nextQuestion(){
-  if(!quiz.active || !quiz.answered) return;
+function finishQuizSession(){
+  quiz.finished = true; quiz.active = false; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = ''; quiz.revealUndo = null; quiz.group = null; quiz.b1Runs = {};
+  render(); window.scrollTo({ top:0, behavior:'smooth' });
+}
+function loadQuizIndex(idx, dir){
+  if(!quiz.active) return false;
+  if(idx >= quiz.queue.length){ finishQuizSession(); return true; }
+  if(idx < 0) return false;
+  quiz.idx = idx;
+  const item = quiz.queue[idx];
+  const q = item && QUESTION_BY_ID.get(item.id);
+  if(q && q.type === 'B1'){
+    quiz.answered = false; quiz.chosen = -1; quiz.revealMode = ''; quiz.revealUndo = null;
+  } else {
+    const r = item && item.run;
+    quiz.answered = !!(r && r.answered);
+    quiz.chosen = r && Number.isInteger(r.chosen) ? r.chosen : -1;
+    quiz.revealMode = r && r.revealMode ? r.revealMode : '';
+    quiz.revealUndo = r && r.revealUndo ? r.revealUndo : null;
+  }
+  quiz.group = null; quiz.animateNext = true; quiz.animateDir = dir === 'prev' ? 'prev' : 'next';
+  renderView(); window.scrollTo({ top:0, behavior:'smooth' });
+  return true;
+}
+function nextQuestion(allowUnanswered=false){
+  if(!quiz.active) return;
+  if(!allowUnanswered && !quiz.answered) return;
   const group = b1GroupAt(quiz.idx);
   const nextIdx = group ? group.end + 1 : quiz.idx + 1;
-  if(nextIdx >= quiz.queue.length){
-    quiz.finished = true; quiz.active = false; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = ''; quiz.revealUndo = null; quiz.group = null;
-    render(); window.scrollTo({ top:0, behavior:'smooth' });
-    return;
-  }
-  quiz.idx = nextIdx; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = ''; quiz.revealUndo = null; quiz.group = null; quiz.animateNext = true;
-  renderView(); window.scrollTo({ top:0, behavior:'smooth' });
+  loadQuizIndex(nextIdx, 'next');
+}
+function prevQuestion(){
+  if(!quiz.active) return;
+  const group = b1GroupAt(quiz.idx);
+  const prevIdx = group ? group.start - 1 : quiz.idx - 1;
+  if(prevIdx < 0){ toast('已经是第一题了', 'warn'); return; }
+  loadQuizIndex(prevIdx, 'prev');
+}
+function canSwipeQuiz(){
+  return isLoggedIn() && ui.view === 'quiz' && quiz.active && !ui.modal && !recite.active && !!document.querySelector('.q-card');
 }
 function endQuiz(){
   const answered = quiz.answeredCount;
@@ -3764,19 +3817,21 @@ document.addEventListener('keydown', e => {
 });
 let quizSwipeStart = null;
 document.addEventListener('touchstart', e => {
-  if(e.touches.length !== 1 || !canAdvanceQuiz()){ quizSwipeStart = null; return; }
+  if(e.touches.length !== 1 || !canSwipeQuiz()){ quizSwipeStart = null; return; }
+  const tgt = e.target;
+  if(tgt && tgt.closest && tgt.closest('input,textarea,select,[contenteditable="true"]')){ quizSwipeStart = null; return; }
   const t = e.touches[0];
   quizSwipeStart = { x:t.clientX, y:t.clientY, t:Date.now() };
 }, { passive:true });
 document.addEventListener('touchend', e => {
   if(!quizSwipeStart) return;
   const s = quizSwipeStart; quizSwipeStart = null;
-  if(e.changedTouches.length !== 1 || !canAdvanceQuiz()) return;
+  if(e.changedTouches.length !== 1 || !canSwipeQuiz()) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - s.x, dy = t.clientY - s.y;
-  if(dx <= -60 && Math.abs(dx) >= Math.abs(dy) * 1.4 && Math.abs(dy) <= 90 && Date.now() - s.t <= 900){
-    nextQuestion();
-  }
+  if(Date.now() - s.t > 900 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4 || Math.abs(dy) > 90) return;
+  if(dx <= -60) nextQuestion(true);
+  else if(dx >= 60) prevQuestion();
 }, { passive:true });
 document.addEventListener('touchcancel', () => { quizSwipeStart = null; }, { passive:true });
 
@@ -3799,10 +3854,10 @@ function init(){
     ui.view = v; render(); window.scrollTo(0,0);
   });
   if(cfg.sync.enabled && hasSyncCreds(cfg.sync)) setTimeout(() => doSync('load', { silent:true }), 500);
-  setInterval(() => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && !document.hidden) doSync('interval', { silent:true }); }, 60000);
-  document.addEventListener('visibilitychange', () => { if(!document.hidden && cfg.sync.enabled && hasSyncCreds(cfg.sync)) doSync('focus', { silent:true }); });
-  window.addEventListener('online', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync)) doSync('online', { silent:true }); });
-  window.addEventListener('focus', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync)) doSync('focus', { silent:true }); });
+  setInterval(() => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && !document.hidden) doSync('interval', { silent:true }); }, SYNC_INTERVAL_MS);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden && cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('focus', { silent:true }); });
+  window.addEventListener('online', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('online', { silent:true }); });
+  window.addEventListener('focus', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('focus', { silent:true }); });
   window.addEventListener('storage', e => {
     if(e.key === ACCOUNT_META_KEY && e.newValue && e.newValue !== activeAccount){
       const nextAccount = normalizeAccountName(e.newValue);
