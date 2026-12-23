@@ -3,8 +3,9 @@ const VERSION = '6.6.6.6';
 const BUILD_HASH = '5273cace';
 const CACHE_PREFIX = 'stage1-review-';
 const CACHE_NAME = CACHE_PREFIX + VERSION + '-' + BUILD_HASH;
+const NAV_REVALIDATE_GAP_MS = 5 * 60 * 1000;
+const NAV_STAMP_KEY = new URL('./__sw_navigation_stamp__', self.registration.scope).href;
 const PRECACHE = [
-  './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -18,6 +19,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(PRECACHE.map(path => new Request(new URL(path, self.registration.scope), { cache: 'reload' })));
+    await cache.put(NAV_STAMP_KEY, new Response(String(Date.now())));
     await self.skipWaiting();
   })());
 });
@@ -45,24 +47,41 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/sync/')) return;
 
-  // 页面导航：联网优先，确保网页版与桌面版都能及时拿到新版本；断网时回退到缓存。
+  // 页面导航：缓存优先（stale-while-revalidate），先立即返回本地缓存，再在后台限频更新；
+  // 没有缓存时才等待网络。这样弱网/断网下打开页面不用等 GitHub Pages 响应。
   if (req.mode === 'navigate') {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      try {
-        const fresh = await fetch(req);
-        if (fresh && fresh.ok) {
-          cache.put('./index.html', fresh.clone()).catch(() => {});
-          return fresh;
-        }
-        const cached = await cache.match('./index.html') || await cache.match('./');
-        return cached || fresh;
-      } catch (_) {
-        const cached = await cache.match('./index.html') || await cache.match('./');
-        return cached || new Response('离线状态下暂时无法打开，请联网后再试。', {
-          status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-        });
+    const cachePromise = caches.open(CACHE_NAME);
+    const cachedPromise = cachePromise.then(cache =>
+      cache.match('./index.html').then(hit => hit || cache.match('./'))
+    );
+    const updatePromise = (async () => {
+      const cache = await cachePromise;
+      const cached = await cachedPromise;
+      if (cached) {
+        const stampResp = await cache.match(NAV_STAMP_KEY);
+        const stamp = stampResp ? Number(await stampResp.text()) || 0 : 0;
+        if (Date.now() - stamp < NAV_REVALIDATE_GAP_MS) return null;
       }
+      try {
+        const fresh = await fetch(req, { cache: 'no-store' });
+        if (fresh && fresh.ok) {
+          await cache.put('./index.html', fresh.clone());
+          await cache.put(NAV_STAMP_KEY, new Response(String(Date.now())));
+        }
+        return fresh;
+      } catch (_) {
+        return null;
+      }
+    })();
+    event.waitUntil(updatePromise.then(() => {}).catch(() => {}));
+    event.respondWith((async () => {
+      const cached = await cachedPromise;
+      if (cached) return cached;
+      const fresh = await updatePromise;
+      if (fresh && fresh.ok) return fresh;
+      return new Response('离线状态下暂时无法打开，请联网后再试。', {
+        status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
     })());
     return;
   }
