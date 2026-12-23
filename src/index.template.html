@@ -151,6 +151,10 @@ a{color:inherit}
 .hero .btn.ghost:hover{background:rgba(255,255,255,.15)}
 .hero-side{position:relative;z-index:1;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;backdrop-filter:blur(6px)}
 .hero-side .hs-date{font-size:12px;color:rgba(247,244,234,.62);letter-spacing:.04em}
+.hero-side .hs-top{display:flex;flex-direction:column;gap:5px}
+.hero-side .hs-clock{font-family:var(--serif);font-size:36px;line-height:1.08;font-weight:700;letter-spacing:.04em;color:#f6d39c;font-variant-numeric:tabular-nums;text-shadow:0 2px 18px rgba(0,0,0,.16)}
+.hs-clock-cap{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;letter-spacing:.08em;color:rgba(247,244,234,.55)}
+.hs-clock-cap::before{content:"";width:6px;height:6px;border-radius:50%;background:#7fd0b1;box-shadow:0 0 0 3px rgba(127,208,177,.16)}
 .hero-side .hs-title{font-family:var(--serif);font-size:19px;margin-top:4px}
 .hs-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hs-cell{background:rgba(0,0,0,.15);border-radius:12px;padding:10px 12px}
@@ -618,6 +622,7 @@ a{color:inherit}
   .hero h1{font-size:31px}
   .hero::before{right:-150px;top:-170px}
   .hero-side{padding:14px}
+  .hero-side .hs-clock{font-size:33px}
   .stat-row{gap:10px;margin-top:12px}
   .stat-card{padding:13px 14px}
   .stat-card .sc-value{font-size:25px}
@@ -865,6 +870,7 @@ function addDays(dateStr, days){ const d = dateFromStr(dateStr); d.setDate(d.get
 function formatMD(dateStr){ const d = dateFromStr(dateStr); return `${d.getMonth()+1}月${d.getDate()}日`; }
 function formatDateTime(ts){ if(!ts) return '—'; const d = new Date(ts); return `${d.getMonth()+1}月${d.getDate()}日 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
 function formatFullDate(d){ const w = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]; return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${w}`; }
+function formatClockTime(d){ d = d || new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; }
 function subjectColor(key){ return SUBJECT_COLORS[key] || '#0f5c53'; }
 function subjectName(key){ const s = SUBJECT_BY_KEY.get(key); return s ? s.name : key; }
 function levelLabel(level){ return level === 3 ? '高频重点' : level === 2 ? '常考' : '基础'; }
@@ -1807,13 +1813,13 @@ function renderSidebar(){
       <span class="sync-dot ${s.dot}"></span>
       <span style="min-width:0"><b>${esc(s.title)}</b><small>${esc(s.detail)}</small></span>
     </button>
-    <div class="side-foot">${TOTAL_POINTS} 个考点 · ${TOTAL_QUESTIONS} 道题<br>数据只保存在你的浏览器与你的私有加密文件里<span class="side-ver">v${esc(DB.meta?.version || '6.6.6')} · by longswear</span></div>`;
+    <div class="side-foot">${TOTAL_POINTS} 个考点 · ${TOTAL_QUESTIONS} 道题<br>数据只保存在你的浏览器与你的私有加密文件里<span class="side-ver">v${esc(DB.meta?.version || '6.6.7')} · by longswear</span></div>`;
 }
 function renderTopbar(){
   const root = $('#mobileTop'); if(!root) return;
   const s = syncVisual();
   root.innerHTML = `
-    <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span class="mt-brand-text"><b>一阶段考试复习</b><small>v${esc(DB.meta?.version || '6.6.6')} · by longswear</small></span></div>
+    <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span class="mt-brand-text"><b>一阶段考试复习</b><small>v${esc(DB.meta?.version || '6.6.7')} · by longswear</small></span></div>
     <button type="button" class="mt-sync" data-action="go" data-view="settings"><span class="sync-dot ${s.dot}"></span><span>${esc(s.title)}</span></button>`;
 }
 function render(){
@@ -1873,8 +1879,10 @@ function renderDashboard(){
         </div>
       </div>
       <div class="hero-side">
-        <div>
+        <div class="hs-top">
           <div class="hs-date">${formatFullDate(new Date())}</div>
+          <div class="hs-clock" id="heroClock" role="timer" aria-label="当前时间">${formatClockTime()}</div>
+          <div class="hs-clock-cap">本地实时时间</div>
         </div>
         <div class="hs-grid">
           <div class="hs-cell"><b>${todayAct.p}</b><small>今日自评考点</small></div>
@@ -3020,12 +3028,11 @@ function renderSettings(){
         <ol class="sync-steps">
           <li><b>首次使用：</b>填写账号和密码，点「登录并同步」。</li>
           <li><b>原有数据：</b>用账号 <span class="code-pill">longswear</span> 和你之前设置的同步口令登录；原有进度文件 <span class="code-pill">sync/progress.enc</span> 保持不变。</li>
-          <li><b>新账号：</b>可用 <span class="code-pill">stage01</span>–<span class="code-pill">stage10</span>，或更简单的 <span class="code-pill">u01</span>–<span class="code-pill">u20</span> 账号和对应密码登录；每个账号的进度保存在 <span class="code-pill">sync/accounts/账号.enc</span>，互不混合。</li>
           <li><b>手机和电脑：</b>两台设备打开同一个网页，在设置里输入相同的账号和密码，点「登录并同步」即可。之后哪边改了进度，另一边打开页面或切回页面时会自动合并。</li>
           <li><b>换账号：</b>先点「退出登录并清除密码」，网页会回到强制登录窗口，再输入另一个账号和密码登录。本机每个账号的进度分别保留，退出登录不会丢。</li>
-          <li><b>评论区与纠错：</b>评论保存在 <span class="code-pill">sync-data</span> 分支 <span class="code-pill">comments/题号.json</span>，纠错保存在 <span class="code-pill">corrections/题号.json</span>，均为公开明文。登录任意云同步账号后可查看评论、发表评论和提交纠错。请勿写入个人隐私。</li>
+          <li><b>评论区与纠错：</b>登录任意云同步账号后可查看评论、发表评论和提交纠错。请勿写入个人隐私。</li>
         </ol>
-        <div class="disclaimer">提示：账号进度经过 AES-GCM 端到端加密，密码只保存在当前浏览器，不会写进仓库；忘记密码后云端进度无法解密。评论区与纠错为公开内容，不参与进度加密。不要在公共电脑上勾选自动同步。</div>
+        <div class="disclaimer">提示：忘记密码后云端进度无法解密。评论区与纠错为公开内容，不参与进度加密。不要在公共电脑上勾选自动同步。</div>
       </section>
 
       <section class="panel settings-panel">
@@ -3054,6 +3061,19 @@ function renderSettings(){
     </div>`;
 }
 
+let heroClockTimer = null;
+function stopHeroClock(){ if(heroClockTimer){ clearInterval(heroClockTimer); heroClockTimer = null; } }
+function startHeroClock(){
+  stopHeroClock();
+  if(!$('#heroClock')) return;
+  const tick = () => {
+    const el = $('#heroClock');
+    if(!el){ stopHeroClock(); return; }
+    el.textContent = formatClockTime();
+  };
+  tick();
+  heroClockTimer = setInterval(tick, 1000);
+}
 function renderView(){
   const root = $('#view'); if(!root) return;
   let html = '';
@@ -3066,6 +3086,7 @@ function renderView(){
   else if(ui.view === 'stats') html = renderStats();
   else if(ui.view === 'settings') html = renderSettings();
   root.innerHTML = html;
+  if(ui.view === 'dashboard' && isLoggedIn()) startHeroClock(); else stopHeroClock();
   if(quiz.animateNext) quiz.animateNext = false;
   maybeAutoLoadComments();
 }

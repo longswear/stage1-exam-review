@@ -1,6 +1,6 @@
 /* 一阶段考试复习 Service Worker — 由 scripts/build_site.py 自动生成，请勿手改 */
-const VERSION = '6.6.6';
-const BUILD_HASH = '7bb11963';
+const VERSION = '6.6.7';
+const BUILD_HASH = 'ff0a3e2e';
 const CACHE_PREFIX = 'stage1-review-';
 const CACHE_NAME = CACHE_PREFIX + VERSION + '-' + BUILD_HASH;
 const PRECACHE = [

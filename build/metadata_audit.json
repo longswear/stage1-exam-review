@@ -1,5 +1,5 @@
 {
-  "version": "6.6.6",
+  "version": "6.6.7",
   "chapterKeyStrategy": "每科按教材章节表生成稳定 chapterKey，展示统一使用规范章节名",
   "points": 550,
   "questions": 1356,
