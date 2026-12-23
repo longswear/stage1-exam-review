@@ -1195,10 +1195,12 @@ function mergeStates(localState, remoteState){
 }
 async function ghApi(method, path, body, token){
   let res;
+  const headers = { 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', 'Content-Type':'application/json' };
+  if(token) headers.Authorization = `Bearer ${token}`;
   try{
     res = await fetch('https://api.github.com' + path, {
       method,
-      headers:{ 'Accept':'application/vnd.github+json', 'Authorization':`Bearer ${token}`, 'X-GitHub-Api-Version':'2022-11-28', 'Content-Type':'application/json' },
+      headers,
       body: body === undefined || body === null ? undefined : JSON.stringify(body)
     });
   }catch(err){ throw syncErr('NETWORK', '无法连接 GitHub，请检查网络后重试。'); }
@@ -1392,17 +1394,50 @@ function normalizeComment(raw){
     ts: toNumber(raw.ts, 0)
   };
 }
+async function readPublicJSONFromApi(dir, qid){
+  const path = `/repos/${SYNC_REPO.owner}/${SYNC_REPO.repo}/contents/${dir}/${encodeURIComponent(qid)}.json?ref=${encodeURIComponent(COMMENTS_BRANCH)}`;
+  const token = String(cfg?.sync?.token || '').trim() || loadRepoToken() || '';
+  let got;
+  try{
+    got = await ghApi('GET', path, null, token);
+  }catch(e){
+    if(e.status === 404) return [];
+    if(e.status === 401 && token){
+      try{ got = await ghApi('GET', path, null, ''); }
+      catch(e2){ if(e2.status === 404) return []; throw e2; }
+    } else throw e;
+  }
+  const b64 = String(got?.content || '').replace(/\s+/g, '');
+  if(!b64) return [];
+  try{
+    const parsed = JSON.parse(utf8Decode(b64decode(b64)));
+    return Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+  }catch(_){ throw syncErr('FORMAT', '评论数据格式异常。'); }
+}
 async function readPublicJSON(dir, qid){
-  const url = `https://raw.githubusercontent.com/${SYNC_REPO.owner}/${SYNC_REPO.repo}/${COMMENTS_BRANCH}/${dir}/${encodeURIComponent(qid)}.json?t=${Date.now()}`;
-  let res;
-  try{ res = await fetch(url, { cache:'no-store' }); }
-  catch(_){ throw syncErr('NETWORK', '无法加载，请检查网络连接后重试。'); }
-  if(res.status === 404) return [];
-  if(!res.ok) throw syncErr('HTTP', `加载失败（HTTP ${res.status}）`);
-  let parsed;
-  try{ parsed = await res.json(); }
-  catch(_){ throw syncErr('FORMAT', '数据格式异常。'); }
-  return Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+  // 国内网络常无法访问 raw.githubusercontent.com，优先走 api.github.com（与云同步同一域名）。
+  try{
+    return await readPublicJSONFromApi(dir, qid);
+  }catch(apiErr){
+    if(apiErr && apiErr.code === 'NETWORK'){
+      const url = `https://raw.githubusercontent.com/${SYNC_REPO.owner}/${SYNC_REPO.repo}/${COMMENTS_BRANCH}/${dir}/${encodeURIComponent(qid)}.json?t=${Date.now()}`;
+      try{
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 6000);
+        let res;
+        try{ res = await fetch(url, { cache:'no-store', signal:ctrl.signal }); }
+        finally{ clearTimeout(tid); }
+        if(res.status === 404) return [];
+        if(!res.ok) throw syncErr('HTTP', `加载失败（HTTP ${res.status}）`);
+        const parsed = await res.json();
+        return Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+      }catch(_){ throw apiErr; }
+    }
+    if(apiErr && apiErr.status === 403) throw syncErr('RATE_LIMIT', '评论加载受限（GitHub API 限流），请稍后重试或登录云同步账号。');
+    if(apiErr && apiErr.status === 401) throw syncErr('AUTH', '登录状态已失效，请重新登录云同步账号。');
+    if(apiErr && apiErr.status === 404) return [];
+    throw syncErr('NETWORK', (apiErr && apiErr.message) || '评论加载失败，请检查网络后重试。');
+  }
 }
 async function updatePublicJSON(dir, qid, mutate, message){
   if(!canComment()) throw syncErr('AUTH', '请先登录云同步账号后再提交。');
@@ -2065,7 +2100,7 @@ function renderQuizSession(){
       <div class="fb-point"><span>关联考点：<b>${esc(POINT_BY_ID.get(q.pointId)?.title || '')}</b></span><button type="button" class="btn small ghost" data-action="quiz-view-point" data-id="${q.pointId}">查看考点</button></div>
       <div class="fb-tools"><button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button></div>
       ${undoRow}
-      ${commentsBoxHTML(q.id, { autoload:true })}
+      ${commentsBoxHTML(q.id, { autoload:false })}
     </div>` : '';
   let b1Banner = '';
   if(q.type === 'B1'){
