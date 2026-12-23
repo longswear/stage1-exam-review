@@ -196,8 +196,16 @@ def chapter_for_page(chapters, page):
     return None
 
 
+def split_exam_prefix(source):
+    m = re.match(r"^(\d{4})年执业医师真题（考生回忆版）·", source)
+    if m:
+        return m.group(1), source[m.end():]
+    return None, source
+
+
 def parse_source(source, chapters, label):
-    m = re.match(r"^(人卫版《.+》第(?:10|8)版)·(.+)·p(\d+)$", source)
+    _, textbook_source = split_exam_prefix(source)
+    m = re.match(r"^(人卫版《.+》第(?:10|8)版)·(.+)·p(\d+)$", textbook_source)
     if not m:
         raise ValueError(f"{label} 来源未标注教材版次/章节/印刷页：{source}")
     page = int(m.group(3))
@@ -294,11 +302,14 @@ def parse_subject(path, key, name, textbook):
         if chap["key"] != src_chap["key"]:
             raise ValueError(f"题目 {qid} 章节 {chap['label']} 与来源所在章节 {src_chap['label']} 不一致")
         used_labels.add(chap["label"])
+        exam_year, _ = split_exam_prefix(source)
         questions.append({
             "id": qid, "subject": name, "subjectKey": key, "chapter": chap["label"], "chapterKey": chap["key"],
             "type": qtype, "stem": stem, "options": [a, b, c, d, e],
             "answer": "ABCDE".index(answer), "explanation": explanation,
             "pointId": point_id, "source": source,
+            "examYear": exam_year,
+            "examLabel": f"{exam_year}年真题（回忆版）" if exam_year else "",
         })
 
     # B1 共用选项组：组内共用 A-E 选项，但每个小题可有独立答案、考点与解析
@@ -333,12 +344,15 @@ def parse_subject(path, key, name, textbook):
         used_labels.add(chap["label"])
         g = groups[gid]
         g["questionIds"].append(qid)
+        exam_year, _ = split_exam_prefix(source)
         questions.append({
             "id": qid, "subject": name, "subjectKey": key, "chapter": chap["label"], "chapterKey": chap["key"],
             "type": "B1", "stem": stem, "options": list(g["options"]),
             "answer": "ABCDE".index(answer), "explanation": explanation,
             "pointId": point_id, "source": source,
             "groupId": gid, "groupTitle": g["title"],
+            "examYear": exam_year,
+            "examLabel": f"{exam_year}年真题（回忆版）" if exam_year else "",
         })
 
     for gid, g in groups.items():
@@ -395,7 +409,7 @@ def main():
             if not re.match(r"^人卫版《.+》第(?:10|8)版·.+·p\d+$", p["source"]):
                 raise ValueError(f"考点 {p['id']} 来源未标注教材版次/章节/印刷页：{p['source']}")
         for q in subj["questions"]:
-            if not re.match(r"^人卫版《.+》第(?:10|8)版·.+·p\d+$", q["source"]):
+            if not re.match(r"^(?:\d{4}年执业医师真题（考生回忆版）·)?人卫版《.+》第(?:10|8)版·.+·p\d+$", q["source"]):
                 raise ValueError(f"题目 {q['id']} 来源未标注教材版次/章节/印刷页：{q['source']}")
             try:
                 len(set(q["options"])) == 5
@@ -469,13 +483,13 @@ def main():
                 "subjects": EXAM_BLUEPRINT,
                 "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；A2 20 题、B1 30 题的分科数量沿用模拟卷结构。",
             },
-            "scopeNote": "考纲范围：药理抗菌药物章节（第三十九至四十八章）不考并已删除；病理生理学第十七至二十章（肝、肾、脑功能不全及多器官功能障碍）不考并已删除；不补充局部解剖学内容。",
+            "scopeNote": "考纲范围：药理抗菌药物章节（第三十九至四十八章）不考并已删除；病理生理学已补充第十七章肝功能不全、第十八章肾功能不全，第十九至二十章（脑功能不全及多器官功能障碍）不考；不补充局部解剖学内容。",
             "textbookEditions": [
                 "《系统解剖学》第10版", "《生理学》第10版", "《生物化学与分子生物学》第10版",
                 "《病理学》第10版", "《医学免疫学》第8版", "《医学微生物学》第10版",
                 "《药理学》第10版", "《病理生理学》第10版",
             ],
-            "disclaimer": "内容以人卫版 8 本教材（《系统解剖学》《生理学》《生物化学与分子生物学》《病理学》《药理学》《病理生理学》《医学微生物学》第10版，《医学免疫学》第8版）为依据，逐条对照教材正文核对并标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目为原创 A1/A2/B1 练习（B1 为共用选项配伍题），不是官方真题，也不照搬培训机构题库；仅供复习参考，临床决策请以最新指南和教材为准。",
+            "disclaimer": "内容以人卫版 8 本教材（《系统解剖学》《生理学》《生物化学与分子生物学》《病理学》《药理学》《病理生理学》《医学微生物学》第10版，《医学免疫学》第8版）为依据，逐条对照教材正文核对并标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目以原创 A1/A2/B1 练习为主（B1 为共用选项配伍题），含少量标注年份的执业医师考试考生回忆版真题（非官方原卷）；仅供复习参考，临床决策请以最新指南和教材为准。",
         },
         "subjects": [{
             "key": s["key"], "name": s["name"], "textbook": s["textbook"],

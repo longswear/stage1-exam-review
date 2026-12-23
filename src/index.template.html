@@ -3265,6 +3265,7 @@ function quizPoolFor(config){
     if(config.subject !== 'all' && config.chapter !== 'all' && q.chapterKey !== config.chapter) return false;
     if(config.type !== 'all' && q.type !== config.type) return false;
     const r = state.questions[q.id];
+    if(config.scope === 'exam' && !q.examYear) return false;
     if(config.scope === 'new' && r && r.a > 0) return false;
     if(config.scope === 'wrong' && !(r && r.w)) return false;
     if(config.scope === 'fav' && !(r && r.f)) return false;
@@ -3416,7 +3417,7 @@ function renderQuizSetup(){
   const chapters = c.subject === 'all' ? [] : (SUBJECT_BY_KEY.get(c.subject)?.chapters || []);
   const chapterOpts = c.subject === 'all' ? '<option value="all">全部章节（先选单科后可细分）</option>' : `<option value="all">全部章节</option>` + chapters.map(ch => `<option value="${esc(ch.key)}" ${c.chapter===ch.key?'selected':''}>${esc(ch.label)}</option>`).join('');
   const typeChips = [['all','全部题型'],['A1','A1 单句型'],['A2','A2 病例题'],['B1','B1 共用选项']].map(([v,l]) => `<button type="button" class="chip ${c.type===v?'active':''}" data-action="quiz-type" data-type="${v}">${l}</button>`).join('');
-  const scopeChips = [['all','全部题目'],['new','只做未做'],['wrong','错题本'],['fav','收藏题']].map(([v,l]) => `<button type="button" class="chip ${c.scope===v?'active':''}" data-action="quiz-scope" data-scope="${v}">${l}</button>`).join('');
+  const scopeChips = [['all','全部题目'],['exam','历年真题'],['new','只做未做'],['wrong','错题本'],['fav','收藏题']].map(([v,l]) => `<button type="button" class="chip ${c.scope===v?'active':''}" data-action="quiz-scope" data-scope="${v}">${l}</button>`).join('');
   const sizeChips = [['10','10 题'],['20','20 题'],['30','30 题'],['all','全部']].map(([v,l]) => `<button type="button" class="chip ${String(c.size)===v?'active':''}" data-action="quiz-size" data-size="${v}">${l}</button>`).join('');
   const takeCount = c.size === 'all' ? pool.length : pickQuizItems(pool, Number(c.size) || 20, false).length;
   return `
@@ -4602,7 +4603,7 @@ function renderSettings(){
           <div><b>安装到桌面（PWA）：</b>iPhone 用 Safari 打开后点「分享 → 添加到主屏幕」；Android 用 Chrome 或 Edge 打开后点菜单「安装应用 / 添加到主屏幕」。桌面图标与网页版共用同一套账号同步；若首次打开显示无进度，到本页输入相同的账号和密码并点「登录并同步」即可合并。</div>
           <div><b>版本：</b>${esc(DB.meta?.version || '1.0.0')} · 单文件离线可用 · 适配手机与电脑。</div>
         </div>
-        <div class="disclaimer">${esc(DB.meta?.disclaimer || '内容以人卫版 8 本教材（《医学免疫学》第8版，其余7本第10版）为依据，逐条标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目为原创 A1/A2/B1 练习，不是官方真题，仅供复习参考。')}</div>
+        <div class="disclaimer">${esc(DB.meta?.disclaimer || '内容以人卫版 8 本教材（《医学免疫学》第8版，其余7本第10版）为依据，逐条标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目以原创 A1/A2/B1 练习为主，含少量标注年份的执业医师考试考生回忆版真题（非官方原卷），仅供复习参考。')}</div>
       </section>
     </div>`;
 }
