@@ -568,6 +568,23 @@ a{color:inherit}
 .mock-review-item .mri-line{margin-top:5px;font-size:12.5px;color:var(--muted)}
 .mock-review-item .mri-line b{color:var(--ink-2)}
 .mock-review-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.ai-eval-box{margin-top:16px;padding:15px 16px;border-radius:15px;background:linear-gradient(135deg,#f7fbf8,#fbf8ef);border:1px solid #cfe2d8;text-align:left}
+.ai-eval-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ai-eval-title{display:flex;align-items:center;gap:7px;font-family:var(--serif);font-size:16px;font-weight:700;color:var(--ink)}
+.ai-eval-title small{font-family:var(--sans);font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:0}
+.ai-eval-note{font-size:12px;color:var(--muted);line-height:1.65;margin-top:6px}
+.ai-eval-loading{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--brand);font-weight:600}
+.ai-eval-spinner{width:15px;height:15px;border:2px solid #bcd8cd;border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-eval-error{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--bad-bg);border:1px solid #ecc4ba;color:#8d392d;font-size:12.5px;line-height:1.6}
+.ai-eval-result{margin-top:12px;padding-top:12px;border-top:1px dashed #cfe2d8;font-size:13.5px;line-height:1.8;color:var(--ink-2)}
+.ai-eval-result h4{font-family:var(--serif);color:var(--ink);font-size:15.5px;margin:12px 0 5px}
+.ai-eval-result h4:first-child{margin-top:0}
+.ai-eval-result p{margin:5px 0}
+.ai-eval-result ul,.ai-eval-result ol{margin:5px 0 8px;padding-left:20px}
+.ai-eval-result li{margin:3px 0}
+.ai-eval-result strong{color:var(--ink)}
+.ai-eval-foot{margin-top:10px;font-size:11.5px;color:var(--faint);line-height:1.55}
 .mock-full-wrap{max-width:920px;margin:0 auto}
 .mock-full-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .mock-full-head .page-head{margin-bottom:0}
@@ -668,6 +685,8 @@ a{color:inherit}
   .mock-score-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mock-full-head{flex-direction:column}
   .mock-full-head .btn{width:100%}
+  .ai-eval-box{padding:13px 12px}
+  .ai-eval-head .btn{width:100%;justify-content:center}
   .mock-full-pager .btn{flex:1 1 auto;justify-content:center}
   .mock-full-pager>span{order:-1;flex-basis:100%;text-align:center}
   .mfc-status{margin-left:0}
@@ -1186,6 +1205,7 @@ let ui = {
   fav:{ tab:'points', subject:'all' },
   mockSheetOpen:false,
   mockReview:{ open:false, filter:'all', page:0 },
+  mockAi:{ paperKey:'', loading:false, error:'', content:'' },
   pendingImport:null
 };
 let quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
@@ -1193,6 +1213,12 @@ let mock = { active:false, finished:false, paper:null, idx:0, answers:{}, starte
 const COMMENTS_BRANCH = 'sync-data';
 const COMMENTS_CACHE = new Map();
 const COMMENT_MIN = 2, COMMENT_MAX = 300, CORRECTION_MIN = 5, CORRECTION_MAX = 500;
+/* AI 模考评价：前端静态加密仅避免 Key 明文出现在源码里，适合自用站点；公开传播请改用 Worker/云函数代理并把 Key 放服务端 Secret。 */
+const AI_MODEL = 'deepseek-v4.1-flash-1214';
+const AI_API_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
+const AI_EVAL_PROXY = ''; // 部署后端代理后填写代理地址；留空则直接在浏览器端调用
+const AI_KEY_WRAP_XOR = 'stage1-ai-local-wrap-v1';
+const AI_KEY_ENC = {"p":"+rnlF99Z9tMeUjp4Ql55FlbjvqaQUvExOGkUIL45PoI=","s":"CbnxJtthNtnd6KcGHucjNQ==","v":"JaTb7eSNlmcSLC1k","c":"tnzOSlzdILr0Q/2ZAjQc3a/lUdcvYxdfI79GRmRPGRaS3OKfMFkX8rdfAIFGl7Io2gwK0Xi7ZzFbCrE0+i7WXguMKh7iSrUSG1uoA8hKTSbiWWKql/EoIyWK6Vr4i3WR6IPqnj5HSjTqtwgEIZc9BcRdPp61jROTev352nsBp23VJI/bOw==","i":100000};
 let recite = { active:false, ids:[], idx:0, revealed:false, title:'考点背诵', stats:{1:0,2:0,3:0,4:0} };
 const syncRuntime = { syncing:false, pushTimer:null, lastAttemptAt:0 };
 const SYNC_PUSH_DEBOUNCE_MS = 6000;
@@ -3822,6 +3848,7 @@ function startMockExam(){
     const now = Date.now();
     mock = { active:true, finished:false, paper, idx:0, answers:{}, startedAt:now, endsAt:now + (paper.durationMin || 120) * 60000, finishedAt:0, submitting:false };
     ui.mockReview = { open:false, filter:'all', page:0 };
+    ui.mockAi = { paperKey:'', loading:false, error:'', content:'' };
     saveMock(); startMockTimer();
     if(ui.view !== 'mock'){ location.hash = 'mock'; } else render();
     window.scrollTo(0, 0);
@@ -4002,6 +4029,7 @@ function submitMockExam(auto=false){
   if(recorded) commit();
   mock.submitting = false;
   ui.mockReview = { open:false, filter:'all', page:0 };
+  ui.mockAi = { paperKey:'', loading:false, error:'', content:'' };
   saveMock(); ui.modal = null;
   if(ui.view === 'mock') render(); else { renderSidebar(); renderTopbar(); }
   window.scrollTo(0, 0);
@@ -4058,6 +4086,7 @@ function renderMockResult(){
         </table>
       </div>
       <p class="stats-note" style="text-align:left">题型答对：${typeLine}。未作答题按 0 分计，不写入刷题「已答次数」；已作答题的成绩已计入刷题统计和错题本。</p>
+      ${mockAiPanelHTML()}
       <details class="mock-review" ${wrongItems.length ? '' : 'open'}>
         <summary>错题与未答题速览（${wrongItems.length} 题）</summary>
         ${wrongItems.length ? `<div class="mock-review-list">${wrongItems.join('')}</div>` : `<p style="color:var(--ok);font-weight:600;margin-top:10px">全部答对，很稳。</p>`}
@@ -4082,6 +4111,169 @@ function mockReviewRows(){
     rows.push({ i, it, q, ch: answered ? ch : null, answered, correct, status: answered ? (correct ? 'correct' : 'wrong') : 'unanswered' });
   });
   return rows;
+}
+function mockAiKey(){ return mock.paper ? `${mock.startedAt || 0}-${mock.finishedAt || 0}` : ''; }
+function getMockAiState(){
+  const key = mockAiKey();
+  if(!ui.mockAi || ui.mockAi.paperKey !== key) ui.mockAi = { paperKey:key, loading:false, error:'', content:'' };
+  return ui.mockAi;
+}
+async function decryptAiKey(){
+  if(!window.crypto || !crypto.subtle) throw new Error('当前浏览器不支持加密调用，请换用现代浏览器');
+  const x = AI_KEY_ENC;
+  const xk = new Uint8Array(await crypto.subtle.digest('SHA-256', utf8Encode(AI_KEY_WRAP_XOR)));
+  const wrapped = b64decode(x.p);
+  const out = new Uint8Array(wrapped.length);
+  for(let i = 0; i < wrapped.length; i++) out[i] = wrapped[i] ^ xk[i % xk.length];
+  const pass = utf8Decode(out);
+  const baseKey = await crypto.subtle.importKey('raw', utf8Encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const aesKey = await crypto.subtle.deriveKey({ name:'PBKDF2', salt:b64decode(x.s), iterations:x.i, hash:'SHA-256' }, baseKey, { name:'AES-GCM', length:256 }, false, ['decrypt']);
+  let plain;
+  try{ plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64decode(x.v), tagLength:128 }, aesKey, b64decode(x.c)); }
+  catch(_){ throw new Error('AI 服务配置解密失败，请稍后重试'); }
+  return utf8Decode(new Uint8Array(plain)).trim();
+}
+function buildMockAiPayload(){
+  const p = mock.paper; if(!p) return null;
+  const out = mockOutcome();
+  const rows = mockReviewRows();
+  const letters = 'ABCDE';
+  const usedMs = Math.max(0, (mock.finishedAt || Date.now()) - (mock.startedAt || 0));
+  const subjectStats = SUBJECTS.map(s => {
+    const b = out.bySubject[s.key] || { total:0, answered:0, correct:0 };
+    return {
+      subject: s.name, total: b.total, answered: b.answered, correct: b.correct,
+      accuracy: b.answered ? Math.round(b.correct / b.answered * 100) : 0,
+      coverage: b.total ? Math.round(b.answered / b.total * 100) : 0
+    };
+  }).filter(x => x.total > 0);
+  const typeStats = ['A1','A2','B1'].map(t => {
+    const x = out.byType[t] || { total:0, answered:0, correct:0 };
+    return { type: t, total: x.total, answered: x.answered, correct: x.correct, accuracy: x.answered ? Math.round(x.correct / x.answered * 100) : 0 };
+  }).filter(x => x.total > 0);
+  const chapterMap = new Map();
+  rows.forEach(r => {
+    const key = r.q.subject + '|' + r.q.chapter;
+    const c = chapterMap.get(key) || { subject:r.q.subject, chapter:r.q.chapter, total:0, wrong:0, unanswered:0 };
+    c.total += 1;
+    if(r.status === 'wrong') c.wrong += 1;
+    else if(r.status === 'unanswered') c.unanswered += 1;
+    chapterMap.set(key, c);
+  });
+  const weakChapters = Array.from(chapterMap.values())
+    .filter(c => c.wrong + c.unanswered > 0)
+    .sort((a, b) => (b.wrong + b.unanswered) - (a.wrong + a.unanswered))
+    .slice(0, 18);
+  const missed = rows.filter(r => r.status !== 'correct')
+    .sort((a, b) => ((a.status === 'wrong' ? 0 : 1) - (b.status === 'wrong' ? 0 : 1)) || (a.i - b.i));
+  const wrongDetails = missed.slice(0, 40).map(r => {
+    const { it, q, ch, answered } = r;
+    const correctText = `${letters[it.order.indexOf(q.answer)]}．${q.options[q.answer]}`;
+    const yourText = answered ? `${letters[ch]}．${q.options[it.order[ch]]}` : '未作答';
+    return {
+      no: r.i + 1, subject: q.subject, chapter: q.chapter, type: q.type,
+      result: r.status === 'wrong' ? '答错' : '未答',
+      yourAnswer: yourText, correctAnswer: correctText,
+      stem: q.stem.length > 120 ? q.stem.slice(0, 120) + '…' : q.stem
+    };
+  });
+  return {
+    exam: {
+      total: out.total, score: out.score, totalScore: p.totalScore || 100,
+      correct: out.correct, wrong: out.wrong, unanswered: out.unanswered,
+      accuracy: out.accuracy, usedMinutes: Math.max(1, Math.round(usedMs / 60000))
+    },
+    subjectStats, typeStats, weakChapters, wrongDetails,
+    wrongDetailsTruncated: missed.length > wrongDetails.length
+  };
+}
+function renderAiMarkdown(md){
+  const inline = s => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/__([^_]+)__/g, '<strong>$1</strong>');
+  const lines = String(md || '').replace(/\r/g, '').split('\n');
+  let html = '', list = '', para = [];
+  const flushPara = () => { if(para.length){ html += `<p>${para.join('<br>')}</p>`; para = []; } };
+  const closeList = () => { if(list){ html += `</${list}>`; list = ''; } };
+  for(const raw of lines){
+    const line = raw.trim();
+    if(!line){ flushPara(); closeList(); continue; }
+    let m;
+    if((m = line.match(/^#{1,6}\s+(.+)$/))){ flushPara(); closeList(); html += `<h4>${inline(m[1])}</h4>`; continue; }
+    if((m = line.match(/^[-*•]\s+(.+)$/))){ flushPara(); if(list !== 'ul'){ closeList(); html += '<ul>'; list = 'ul'; } html += `<li>${inline(m[1])}</li>`; continue; }
+    if((m = line.match(/^\d+[.、)]\s*(.+)$/))){ flushPara(); if(list !== 'ol'){ closeList(); html += '<ol>'; list = 'ol'; } html += `<li>${inline(m[1])}</li>`; continue; }
+    closeList(); para.push(inline(line));
+  }
+  flushPara(); closeList();
+  return html || '<p>暂无评价内容。</p>';
+}
+function mockAiPanelHTML(){
+  const st = getMockAiState();
+  const loading = st.loading, has = !!st.content;
+  return `<div class="ai-eval-box" id="mockAiEval">
+    <div class="ai-eval-head">
+      <div class="ai-eval-title">${icon('star',17)} AI 模考评价 <small>${esc(AI_MODEL)}</small></div>
+      <button type="button" class="btn small primary" data-action="mock-ai-eval" ${loading ? 'disabled' : ''}>${loading ? 'AI 正在分析…' : `${icon('refresh',14)} ${has ? '重新评价' : 'AI 评价本次模考'}`}</button>
+    </div>
+    <div class="ai-eval-note">根据本次成绩、学科正确率、错题章节分布生成薄弱点与复习建议；只发送作答统计和错题摘要，不发送账号密码。</div>
+    <div id="mockAiEvalBody" aria-live="polite">
+      ${loading ? `<div class="ai-eval-loading"><span class="ai-eval-spinner" aria-hidden="true"></span>正在分析整套试卷，通常需要 10–30 秒…</div>` : ''}
+      ${st.error ? `<div class="ai-eval-error" role="alert">${esc(st.error)}</div>` : ''}
+      ${has ? `<div class="ai-eval-result">${renderAiMarkdown(st.content)}</div><div class="ai-eval-foot">以上内容由 AI 生成，仅供复习参考，请以教材和老师讲解为准。</div>` : ''}
+    </div>
+  </div>`;
+}
+async function fetchWithTimeout(url, opts, ms){
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try{ return await fetch(url, { ...opts, signal: ctl.signal }); }
+  finally{ clearTimeout(timer); }
+}
+async function evaluateMockWithAI(){
+  if(!mock.finished || !mock.paper) return;
+  const key = mockAiKey();
+  const cur = getMockAiState();
+  if(cur.loading) return;
+  const payload = buildMockAiPayload(); if(!payload) return;
+  ui.mockAi = { paperKey:key, loading:true, error:'', content:'' };
+  renderView();
+  try{
+    const userContent = `以下是一次整卷模考的作答数据（JSON）：\n${JSON.stringify(payload)}\n\n请输出一份简洁、可执行的中文模考评价，使用 Markdown 格式，按以下结构：\n### 总体评价\n用 2–3 句话给出客观评价，指出整体水平和最明显的问题。\n### 学科短板排序\n按优先级列出最需要补的 3–5 个学科，结合正确率与作答率说明依据。\n### 主要失分原因\n结合错题和未答题，归纳 3–4 类原因（如概念混淆、记忆不牢、病例分析薄弱、时间不足）。\n### 优先复习清单\n列出最该回头复习的具体章节或考点，按优先级排序。\n### 接下来 3 天怎么刷\n给出每天可执行的刷题和背诵安排。\n要求：只基于给定数据，不编造；控制在 700–1000 字；语气客观、具体，不写空话。`;
+    const messages = [
+      { role:'system', content:'你是一阶段基础医学考试的复习教练，熟悉系统解剖学、生理学、生物化学、病理学、医学免疫学、医学微生物学、药理学和病理生理学。你的任务是根据模考数据做诊断并给出复习建议，不重新出题，不闲聊，不提供临床诊疗建议。' },
+      { role:'user', content: userContent }
+    ];
+    const headers = { 'Content-Type':'application/json' };
+    let body;
+    if(AI_EVAL_PROXY){
+      body = JSON.stringify({ payload });
+    } else {
+      headers.Authorization = 'Bearer ' + await decryptAiKey();
+      body = JSON.stringify({ model: AI_MODEL, messages, temperature: 0.4, max_tokens: 2000, enable_thinking: false, stream: false });
+    }
+    const res = await fetchWithTimeout(AI_EVAL_PROXY || AI_API_URL, { method:'POST', headers, body }, 65000);
+    if(!res.ok){
+      let detail = '';
+      try{ const j = await res.json(); detail = j?.error?.message || j?.message || ''; }catch(_){}
+      const msg = (res.status === 401 || res.status === 403)
+        ? 'AI 服务鉴权失败，请稍后重试'
+        : `AI 服务暂时不可用（HTTP ${res.status}）${detail ? '：' + String(detail).slice(0, 100) : ''}`;
+      throw new Error(msg);
+    }
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content ?? data?.content ?? '';
+    if(!text || !String(text).trim()) throw new Error('AI 没有返回有效内容，请稍后重试');
+    if(!ui.mockAi || ui.mockAi.paperKey !== key) return;
+    ui.mockAi = { paperKey:key, loading:false, error:'', content:String(text).trim() };
+    renderView();
+    setTimeout(() => { const box = document.getElementById('mockAiEval'); if(box) box.scrollIntoView({ behavior:'smooth', block:'nearest' }); }, 40);
+  }catch(err){
+    if(!ui.mockAi || ui.mockAi.paperKey !== key) return;
+    let msg = (err && err.message) || 'AI 评价失败，请稍后重试';
+    if(err && err.name === 'AbortError') msg = 'AI 分析超时，请稍后重试';
+    ui.mockAi = { paperKey:key, loading:false, error:msg, content:'' };
+    renderView();
+  }
 }
 function renderMockReview(){
   const rows = mockReviewRows();
@@ -5010,6 +5202,7 @@ function handleAction(act, el, ev){
     case 'mock-start': startMockExam(); break;
     case 'mock-show-result': if(mock.finished && mock.paper){ ui.mockReview = { open:false, filter:'all', page:0 }; renderView(); } break;
     case 'mock-review-open': if(mock.finished && mock.paper){ ui.mockReview = { open:true, filter:'all', page:0 }; renderView(); window.scrollTo(0,0); } break;
+    case 'mock-ai-eval': evaluateMockWithAI(); break;
     case 'mock-review-back': ui.mockReview = { open:false, filter:'all', page:0 }; renderView(); window.scrollTo(0,0); break;
     case 'mock-review-filter': if(ui.mockReview){ ui.mockReview.open = true; ui.mockReview.filter = el.dataset.filter || 'all'; ui.mockReview.page = 0; renderView(); window.scrollTo(0,0); } break;
     case 'mock-review-page': if(ui.mockReview){ ui.mockReview.open = true; ui.mockReview.page = Math.max(0, Number(el.dataset.page) || 0); renderView(); window.scrollTo(0,0); } break;
