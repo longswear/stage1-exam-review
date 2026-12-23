@@ -737,6 +737,7 @@ const ACCOUNTS = {
   longswear: { label:'原有账号', path:'sync/progress.enc' }
 };
 for(let i=1; i<=10; i++){ const n = 'stage' + String(i).padStart(2,'0'); ACCOUNTS[n] = { label:'账号 ' + n, path:'sync/accounts/' + n + '.enc' }; }
+for(let i=1; i<=20; i++){ const n = 'u' + String(i).padStart(2,'0'); ACCOUNTS[n] = { label:'账号 ' + n, path:'sync/accounts/' + n + '.enc' }; }
 const ACCOUNT_NAMES = Object.keys(ACCOUNTS).filter(k => k !== 'local');
 function normalizeAccountName(v){ return String(v ?? '').trim().toLowerCase(); }
 function stateKeyFor(name){ return name === 'longswear' ? STORAGE_KEY : name === 'local' ? 'stage1_review_state_local' : 'stage1_review_state_' + name; }
@@ -2965,7 +2966,7 @@ function renderSettings(){
     <div class="settings-grid">
       <section class="panel settings-panel">
         <h2>${icon('cloud',19)} 云同步（手机 ↔ 电脑）</h2>
-        <p class="sp-desc">所有账号的进度都保存在同一个 GitHub 仓库的 <span class="code-pill">sync-data</span> 分支，但每个账号有独立的加密文件，彼此看不到也改不了对方的内容。原有数据保留在账号 <span class="code-pill">longswear</span>（密码为你原来的同步口令）；新账号为 <span class="code-pill">stage01</span> 至 <span class="code-pill">stage10</span>。</p>
+        <p class="sp-desc">所有账号的进度都保存在同一个 GitHub 仓库的 <span class="code-pill">sync-data</span> 分支，但每个账号有独立的加密文件，彼此看不到也改不了对方的内容。原有数据保留在账号 <span class="code-pill">longswear</span>（密码为你原来的同步口令）；新账号为 <span class="code-pill">stage01</span> 至 <span class="code-pill">stage10</span>，另有简单账号 <span class="code-pill">u01</span> 至 <span class="code-pill">u20</span>。</p>
         <div id="syncStatusBox" aria-live="polite">${syncStatusBoxHTML()}</div>
         <div class="form-grid" style="margin-top:14px">
           <div class="field"><label for="syncAccount">账号</label><input id="syncAccount" type="text" value="${activeAccount !== 'local' ? esc(activeAccount) : ''}" placeholder="例如 stage01" autocomplete="username" spellcheck="false"></div>
@@ -2981,7 +2982,7 @@ function renderSettings(){
         <ol class="sync-steps">
           <li><b>首次使用：</b>只需填写账号和密码，点「登录并同步」。仓库访问令牌已内置，不需要再找站长要令牌。</li>
           <li><b>原有数据：</b>用账号 <span class="code-pill">longswear</span> 和你之前设置的同步口令登录；原有进度文件 <span class="code-pill">sync/progress.enc</span> 保持不变。</li>
-          <li><b>新账号：</b>用一个 <span class="code-pill">stage01</span>–<span class="code-pill">stage10</span> 账号和对应密码登录；每个账号的进度保存在 <span class="code-pill">sync/accounts/账号.enc</span>，互不混合。</li>
+          <li><b>新账号：</b>可用 <span class="code-pill">stage01</span>–<span class="code-pill">stage10</span>，或更简单的 <span class="code-pill">u01</span>–<span class="code-pill">u20</span> 账号和对应密码登录；每个账号的进度保存在 <span class="code-pill">sync/accounts/账号.enc</span>，互不混合。</li>
           <li><b>手机和电脑：</b>两台设备打开同一个网页，在设置里输入相同的账号和密码，点「登录并同步」即可；新设备也无需填写令牌。之后哪边改了进度，另一边打开页面或切回页面时会自动合并。</li>
           <li><b>换账号：</b>先点「退出登录并清除密码」，再输入另一个账号和密码登录。本机每个账号的进度分别保留，切回未登录状态也不会丢。</li>
           <li><b>评论区与纠错：</b>评论保存在 <span class="code-pill">sync-data</span> 分支 <span class="code-pill">comments/题号.json</span>，纠错保存在 <span class="code-pill">corrections/题号.json</span>，均为公开明文。未登录也可查看评论；登录云同步账号后可发表评论、提交纠错。请勿写入个人隐私。</li>
@@ -3505,7 +3506,7 @@ async function handleSyncLogin(){
   const token = loadRepoToken();
   const auto = autoEl ? autoEl.checked : true;
   if(!name){ toast('请输入账号', 'warn'); accEl.focus(); return; }
-  if(!ACCOUNTS[name] || name === 'local'){ toast('账号不存在，请检查账号名（例如 longswear、stage01）', 'error'); accEl.focus(); return; }
+  if(!ACCOUNTS[name] || name === 'local'){ toast('账号不存在，请检查账号名（例如 longswear、stage01、u01）', 'error'); accEl.focus(); return; }
   if(!passphrase || passphrase.length < 6){ toast('请输入正确的密码（至少 6 位）', 'warn'); passEl.focus(); return; }
   if(!token){ toast('网页内置访问令牌缺失，请刷新页面或联系站长更新网页', 'error'); return; }
   if(syncRuntime.syncing){ toast('正在同步，请稍候', 'warn'); return; }
