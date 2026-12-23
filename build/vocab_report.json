@@ -1,85 +1,163 @@
 {
-  "version": "5.9.0",
+  "version": "6.0.0",
   "subjects": [
     {
       "name": "解剖学",
-      "points": 61,
-      "questions": 132,
-      "a1": 115,
-      "a2": 17,
-      "mnemonics": 40,
+      "points": 66,
+      "questions": 154,
+      "a1": 128,
+      "a2": 20,
+      "b1": 6,
+      "b1Groups": 2,
+      "mnemonics": 44,
       "textbook": "人卫版《系统解剖学》第10版"
     },
     {
       "name": "生理学",
       "points": 117,
-      "questions": 250,
+      "questions": 256,
       "a1": 222,
       "a2": 28,
+      "b1": 6,
+      "b1Groups": 3,
       "mnemonics": 91,
       "textbook": "人卫版《生理学》第10版"
     },
     {
       "name": "生物化学",
-      "points": 67,
-      "questions": 144,
-      "a1": 128,
+      "points": 69,
+      "questions": 159,
+      "a1": 137,
       "a2": 16,
-      "mnemonics": 32,
+      "b1": 6,
+      "b1Groups": 2,
+      "mnemonics": 34,
       "textbook": "人卫版《生物化学与分子生物学》第10版"
     },
     {
       "name": "病理学",
-      "points": 67,
-      "questions": 143,
-      "a1": 127,
-      "a2": 16,
-      "mnemonics": 25,
+      "points": 70,
+      "questions": 164,
+      "a1": 137,
+      "a2": 19,
+      "b1": 8,
+      "b1Groups": 2,
+      "mnemonics": 28,
       "textbook": "人卫版《病理学》第10版"
     },
     {
       "name": "免疫学",
-      "points": 55,
-      "questions": 119,
-      "a1": 103,
-      "a2": 16,
-      "mnemonics": 17,
+      "points": 57,
+      "questions": 140,
+      "a1": 116,
+      "a2": 18,
+      "b1": 6,
+      "b1Groups": 3,
+      "mnemonics": 19,
       "textbook": "人卫版《医学免疫学》第8版"
     },
     {
       "name": "微生物学",
       "points": 59,
-      "questions": 127,
-      "a1": 111,
-      "a2": 16,
+      "questions": 157,
+      "a1": 131,
+      "a2": 20,
+      "b1": 6,
+      "b1Groups": 2,
       "mnemonics": 15,
       "textbook": "人卫版《医学微生物学》第10版"
     },
     {
       "name": "药理学",
-      "points": 68,
-      "questions": 144,
-      "a1": 128,
-      "a2": 16,
-      "mnemonics": 19,
+      "points": 60,
+      "questions": 147,
+      "a1": 124,
+      "a2": 15,
+      "b1": 8,
+      "b1Groups": 4,
+      "mnemonics": 23,
       "textbook": "人卫版《药理学》第10版"
     },
     {
       "name": "病理生理学",
-      "points": 60,
-      "questions": 130,
-      "a1": 113,
-      "a2": 17,
-      "mnemonics": 19,
+      "points": 52,
+      "questions": 122,
+      "a1": 101,
+      "a2": 15,
+      "b1": 6,
+      "b1Groups": 2,
+      "mnemonics": 18,
       "textbook": "人卫版《病理生理学》第10版"
     }
   ],
-  "totalPoints": 554,
-  "totalQuestions": 1189,
-  "a1": 1047,
-  "a2": 142,
-  "a2Share": 11.9,
-  "mnemonics": 258,
-  "optionCueUniqueLong": 408,
-  "optionCueGap6": 0
+  "totalPoints": 550,
+  "totalQuestions": 1299,
+  "a1": 1096,
+  "a2": 151,
+  "b1": 52,
+  "b1Groups": 20,
+  "a2Share": 11.6,
+  "mnemonics": 272,
+  "optionCueUniqueLong": 415,
+  "optionCueGap6": 0,
+  "examBlueprint": {
+    "total": 200,
+    "a1": 150,
+    "a2": 20,
+    "b1": 30,
+    "durationMin": 120,
+    "pointsPerQuestion": 0.5,
+    "totalScore": 100,
+    "subjects": {
+      "anatomy": {
+        "a1": 18,
+        "a2": 2,
+        "b1": 3,
+        "total": 23
+      },
+      "physiology": {
+        "a1": 22,
+        "a2": 3,
+        "b1": 4,
+        "total": 29
+      },
+      "biochem": {
+        "a1": 16,
+        "a2": 2,
+        "b1": 3,
+        "total": 21
+      },
+      "immunology": {
+        "a1": 16,
+        "a2": 2,
+        "b1": 4,
+        "total": 22
+      },
+      "microbiology": {
+        "a1": 13,
+        "a2": 2,
+        "b1": 3,
+        "total": 18
+      },
+      "pathology": {
+        "a1": 22,
+        "a2": 3,
+        "b1": 4,
+        "total": 29
+      },
+      "pathophysiology": {
+        "a1": 15,
+        "a2": 2,
+        "b1": 3,
+        "total": 20
+      },
+      "pharmacology": {
+        "a1": 28,
+        "a2": 4,
+        "b1": 6,
+        "total": 38
+      }
+    },
+    "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；A2 20 题、B1 30 题的分科数量沿用模拟卷结构。"
+  }
 }

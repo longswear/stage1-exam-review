@@ -1,5 +1,5 @@
 {
-  "version": "5.9.0",
+  "version": "6.0.0",
   "checks": [
     "考点数 50–125/科",
     "每考点≥2题",
@@ -10,24 +10,37 @@
     "题目章节与来源章节一致",
     "来源章节与教材页码范围一致",
     "来源含版次/章节/印刷页",
-    "正确项最长线索差距≥6字=0",
-    "口诀≥140条"
+    "正确项最长线索差距≥6字=0（A1/A2）",
+    "口诀≥140条",
+    "B1 共用选项组 2–4 题/组且选项不重复",
+    "模考蓝图 200 题 = A1 150 + A2 20 + B1 30 可行"
   ],
-  "points": 554,
-  "questions": 1189,
-  "a1": 1047,
-  "a2": 142,
-  "a2Share": 11.9,
-  "mnemonics": 258,
-  "optionCueUniqueLong": 408,
+  "points": 550,
+  "questions": 1299,
+  "a1": 1096,
+  "a2": 151,
+  "b1": 52,
+  "b1Groups": 20,
+  "a2Share": 11.6,
+  "mnemonics": 272,
+  "optionCueUniqueLong": 415,
   "optionCueGap6": 0,
-  "sourcePages": 1743,
+  "sourcePages": 1849,
+  "examBlueprint": {
+    "total": 200,
+    "a1": 150,
+    "a2": 20,
+    "b1": 30,
+    "durationMin": 120,
+    "pointsPerQuestion": 0.5,
+    "totalScore": 100
+  },
   "metadata": {
     "chapterKeySource": "data/chapters.json（按人卫教材目录逐章页码范围校验）",
     "chapterLabelMismatch": 0,
     "pointChapterMismatch": 0,
     "questionChapterMismatch": 0,
-    "crossChapterQuestions": 60,
+    "crossChapterQuestions": 55,
     "auditReport": "build/metadata_audit.json"
   }
 }

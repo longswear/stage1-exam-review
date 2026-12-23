@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="一阶段复习">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="一阶段考试复习：执业医师基础医学 8 科，依据人卫版教材章节体系精选高频与常考考点，配 A1/A2 原创练习题，支持手机与电脑端到端加密同步。">
+<meta name="description" content="一阶段考试复习：执业医师基础医学 8 科，依据人卫版教材章节体系精选高频与常考考点，配 A1/A2/B1 原创练习题、200 题整卷模考、题目评论区与双端加密同步。">
 <title>一阶段考试复习 · 基础医学</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
@@ -106,6 +106,7 @@ a{color:inherit}
 .badge.subj{background:color-mix(in srgb,var(--sc,#0f5c53) 12%, #fff);color:var(--sc,#0f5c53)}
 .badge.type-A1{background:var(--brand-soft);color:var(--brand)}
 .badge.type-A2{background:var(--accent-soft);color:#9a5a12}
+.badge.type-B1{background:#e7ecf7;color:#315a8a}
 .badge.lv3{background:#f7e3dd;color:#a1453a}
 .badge.lv2{background:#f8edd9;color:#94601e}
 .badge.lv1{background:#e8efe9;color:#4c6b5b}
@@ -123,7 +124,8 @@ a{color:inherit}
 .field{display:flex;flex-direction:column;gap:6px}
 .field label{font-size:12.5px;font-weight:600;color:var(--ink-2)}
 .field input,.field select,.select{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}
-.field input:focus,.field select:focus,.select:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(43,132,117,.14)}
+.field input:focus,.field select:focus,.select:focus,.field textarea:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(43,132,117,.14)}
+.field textarea{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:14px;line-height:1.65;outline:none;resize:vertical;min-height:88px}
 .field small{font-size:12.5px;color:var(--muted);line-height:1.5}
 .hide{display:none!important}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
@@ -474,6 +476,74 @@ a{color:inherit}
 .toast.success{background:#16594e}
 @keyframes toastIn{from{transform:translateY(-6px);opacity:0}to{transform:none;opacity:1}}
 
+/* ---------- mock exam ---------- */
+.mock-intro{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+.mock-card{padding:22px}
+.mock-card h2{font-family:var(--serif);font-size:21px;margin-bottom:8px}
+.mock-lead{font-size:13.5px;color:var(--muted);line-height:1.75}
+.mock-rules{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--ink-2)}
+.mock-rules li{display:flex;gap:8px;align-items:flex-start;line-height:1.6}
+.mock-rules li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:7px;flex:none}
+.mock-blueprint{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px}
+.mock-blueprint th{text-align:left;color:var(--muted);font-weight:500;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.mock-blueprint td{padding:7px 6px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+.mock-blueprint td:not(:first-child),.mock-blueprint th:not(:first-child){text-align:center}
+.mock-blueprint tfoot td{font-weight:700;border-bottom:0;border-top:1px solid var(--line)}
+.mock-start-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
+.mock-start-note{font-size:12.5px;color:var(--muted);line-height:1.6}
+.mock-shell{max-width:880px;margin:0 auto}
+.mock-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding:13px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.mock-timer{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:700;color:var(--brand);padding:5px 10px;border-radius:10px;background:var(--brand-soft);white-space:nowrap}
+.mock-timer.warn{color:#a1453a;background:var(--bad-bg)}
+.mock-progress{flex:1;min-width:170px}
+.mock-sheet-panel{padding:16px 18px;margin-bottom:14px}
+.mock-sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.mock-sheet{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-height:280px;overflow:auto;padding:2px}
+.mock-sheet-btn{height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.mock-sheet-btn:hover{border-color:#c7bca9}
+.mock-sheet-btn.answered{background:var(--brand-soft);border-color:#b9d8cd;color:var(--brand)}
+.mock-sheet-btn.current{outline:2px solid var(--accent);outline-offset:1px;color:var(--ink)}
+.mock-q-banner{margin:0 0 12px;padding:10px 13px;border-radius:12px;background:var(--blue-bg);border:1px solid #cddbe8;font-size:13px;line-height:1.6;color:#2c5a80}
+.mock-q-banner b{display:block;font-size:12.5px;letter-spacing:.03em;margin-bottom:2px}
+.q-option.selected{border-color:var(--brand-2);background:var(--brand-soft);box-shadow:inset 0 0 0 1px var(--brand-2)}
+.q-option.selected .letter{background:var(--brand);color:#fff}
+.mock-nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
+.mock-result{max-width:880px;margin:0 auto}
+.mock-result .summary{max-width:none}
+.mock-score-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.mock-table-wrap{overflow-x:auto}
+.mock-review{margin-top:16px;text-align:left}
+.mock-review summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--brand);padding:4px 0}
+.mock-review-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.mock-review-item{padding:12px 14px;border-radius:13px;background:var(--surface-2);border:1px solid var(--line-2);font-size:13px;line-height:1.65;color:var(--ink-2)}
+.mock-review-item h4{font-size:12px;color:var(--bad);margin:0 0 5px;font-weight:700}
+.mock-review-item h4.ok{color:var(--muted)}
+.mock-review-item .mri-stem{font-family:var(--serif);font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.6}
+.mock-review-item .mri-line{margin-top:5px;font-size:12.5px;color:var(--muted)}
+.mock-review-item .mri-line b{color:var(--ink-2)}
+.mock-review-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+
+/* ---------- comments & corrections ---------- */
+.comments-box{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.comments-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink-2);margin-bottom:8px}
+.comments-head b{font-family:var(--serif);font-size:15px}
+.comments-head span{font-size:12px;color:var(--faint)}
+.comments-body{display:flex;flex-direction:column;gap:8px}
+.comment-empty{font-size:12.5px;color:var(--muted);line-height:1.6;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.comment-item{padding:9px 11px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line-2)}
+.comment-meta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--faint);margin-bottom:3px}
+.comment-meta b{color:var(--ink-2);font-weight:600}
+.comment-text{font-size:13px;line-height:1.65;color:var(--ink-2);white-space:pre-wrap;word-break:break-word}
+.comment-form{margin-top:10px;display:flex;flex-direction:column;gap:7px}
+.comment-form textarea{width:100%;padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13.5px;line-height:1.6;outline:none;resize:vertical;min-height:62px}
+.comment-form textarea:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(43,132,117,.14)}
+.comment-form-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--faint)}
+.comment-hint{font-size:12px;color:var(--muted);margin-top:9px;padding:8px 10px;border-radius:10px;background:var(--surface-2);line-height:1.55}
+.fb-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.q-extra{margin-top:14px}
+.modal-body .field{margin-top:13px}
+.correction-quote{padding:11px 13px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2);font-size:13px;line-height:1.65;color:var(--ink-2);margin-top:10px}
+
 /* ---------- responsive ---------- */
 @media (max-width:1040px){
   .hero{grid-template-columns:1.3fr .9fr;padding:26px}
@@ -486,7 +556,7 @@ a{color:inherit}
 @media (max-width:960px){
   .sidebar{top:auto;bottom:0;left:0;right:0;width:auto;height:auto;flex-direction:row;padding:5px 4px calc(5px + env(safe-area-inset-bottom));background:rgba(13,44,41,.97);backdrop-filter:blur(12px);box-shadow:0 -8px 24px -18px rgba(0,0,0,.5)}
   .sidebar .brand,.sidebar .side-tag,.sidebar .sync-card,.sidebar .side-foot{display:none}
-  .nav{flex-direction:row;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;width:100%;margin:0}
+  .nav{flex-direction:row;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:100%;margin:0}
   .nav-item{flex-direction:column;gap:2px;justify-content:center;align-items:center;padding:6px 0 5px;border-radius:10px;font-size:11px;letter-spacing:.01em;text-align:center}
   .nav-item svg{width:19px;height:19px}
   .nav-item.active::before{display:none}
@@ -508,6 +578,11 @@ a{color:inherit}
   .stat-card{padding:13px 14px}
   .stat-card .sc-value{font-size:25px}
   .subject-grid,.point-grid{grid-template-columns:1fr}
+  .mock-intro{grid-template-columns:1fr}
+  .mock-sheet{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .mock-score-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mock-top{gap:9px;padding:11px 12px}
+  .mock-timer{font-size:18px}
   .subject-card{padding:16px}
   .q-card{padding:18px 15px;border-radius:17px}
   .q-stem{font-size:17.5px}
@@ -654,7 +729,8 @@ const SUBJECT_COLORS = {
   anatomy:'#b85c3e', physiology:'#2e7f91', biochem:'#7657a3', pathology:'#b34d60',
   immunology:'#3b7a5d', microbiology:'#9a6c2a', pharmacology:'#3f6aa0', pathophysiology:'#6b7a37'
 };
-const VIEWS = ['dashboard','points','quiz','wrong','favorites','stats','settings'];
+const VIEWS = ['dashboard','points','quiz','mock','wrong','favorites','stats','settings'];
+const EXAM_BP = DB.meta?.examBlueprint || null;
 
 const ICON_PATHS = {
   home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/>',
@@ -680,7 +756,10 @@ const ICON_PATHS = {
   check:'<path d="m5 12 4.5 4.5L19 7"/>',
   checkCircle:'<circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7L16.5 9"/>',
   book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20"/>',
-  plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'
+  plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  message:'<path d="M4 5.5h16v11H9l-5 4v-15Z"/>',
+  flag:'<path d="M5 21V4"/><path d="M5 5h12l-2 4 2 4H5"/>'
 };
 function icon(name, size=20, cls=''){
   const p = ICON_PATHS[name] || ICON_PATHS.info;
@@ -709,6 +788,8 @@ function formatFullDate(d){ const w = ['星期日','星期一','星期二','星�
 function subjectColor(key){ return SUBJECT_COLORS[key] || '#0f5c53'; }
 function subjectName(key){ const s = SUBJECT_BY_KEY.get(key); return s ? s.name : key; }
 function levelLabel(level){ return level === 3 ? '高频重点' : level === 2 ? '常考' : '基础'; }
+function typeLabel(t){ return t === 'A2' ? 'A2 病例题' : t === 'B1' ? 'B1 共用选项题' : 'A1 单选题'; }
+function questionRefLine(qid){ const q = QUESTION_BY_ID.get(qid); return q ? `${q.subject} · ${q.chapter} · ${typeLabel(q.type)}` : ''; }
 function searchTerms(raw){ return String(raw || '').trim().toLowerCase().split(/\s+/).filter(Boolean); }
 function escapeRegex(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 function highlightTerms(text, terms){
@@ -853,9 +934,14 @@ let ui = {
   quizSearch:{ q:'', limit:20 },
   wrong:{ subject:'all' },
   fav:{ tab:'points', subject:'all' },
+  mockSheetOpen:false,
   pendingImport:null
 };
 let quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
+let mock = { active:false, finished:false, paper:null, idx:0, answers:{}, startedAt:0, endsAt:0, submitting:false };
+const COMMENTS_BRANCH = 'sync-data';
+const COMMENTS_CACHE = new Map();
+const COMMENT_MIN = 2, COMMENT_MAX = 300, CORRECTION_MIN = 5, CORRECTION_MAX = 500;
 let recite = { active:false, ids:[], idx:0, revealed:false, title:'考点背诵', stats:{1:0,2:0,3:0,4:0} };
 const syncRuntime = { syncing:false, pushTimer:null };
 let dialogReturnFocus = null;
@@ -900,12 +986,17 @@ function togglePointFav(id){
   commit();
   return !!r.f;
 }
-function answerQuestion(id, correct){
-  if(!QUESTION_BY_ID.has(id)) return;
+function applyAnswerRecord(id, correct){
+  if(!QUESTION_BY_ID.has(id)) return false;
   if(!state.questions[id]) state.questions[id] = { a:0, c:0, lu:0, w:0, wu:0, wc:0, f:0, fu:0 };
   const r = state.questions[id]; const now = Date.now();
   r.a += 1; if(correct) r.c += 1; else r.wc = (r.wc || 0) + 1; r.lu = now; r.w = correct ? 0 : 1; r.wu = now;
-  bumpLog('q', correct); commit();
+  bumpLog('q', correct);
+  return true;
+}
+function answerQuestion(id, correct){
+  if(!applyAnswerRecord(id, correct)) return;
+  commit();
 }
 function toggleQFav(id){
   if(!QUESTION_BY_ID.has(id)) return;
@@ -1285,6 +1376,179 @@ function scheduleSync(){
   syncRuntime.pushTimer = setTimeout(() => { doSync('push', { silent:true }); }, 1800);
 }
 
+/* ============================================================
+ * 题目评论 / 纠错：saved as public JSON on sync-data branch
+ * 云端登录用户可写；未登录用户可读。所有文本只能通过 esc() 输出。
+ * ============================================================ */
+function canComment(){ return activeAccount !== 'local' && cfg.sync.enabled && hasSyncCreds(cfg.sync); }
+function normalizeComment(raw){
+  if(!raw || typeof raw !== 'object') return null;
+  const text = String(raw.text || '').trim().slice(0, 1000);
+  if(!text) return null;
+  return {
+    id: String(raw.id || ('c_' + raw.ts || '')),
+    user: String(raw.user || '匿名').trim().slice(0, 32) || '匿名',
+    text,
+    ts: toNumber(raw.ts, 0)
+  };
+}
+async function readPublicJSON(dir, qid){
+  const url = `https://raw.githubusercontent.com/${SYNC_REPO.owner}/${SYNC_REPO.repo}/${COMMENTS_BRANCH}/${dir}/${encodeURIComponent(qid)}.json?t=${Date.now()}`;
+  let res;
+  try{ res = await fetch(url, { cache:'no-store' }); }
+  catch(_){ throw syncErr('NETWORK', '无法加载，请检查网络连接后重试。'); }
+  if(res.status === 404) return [];
+  if(!res.ok) throw syncErr('HTTP', `加载失败（HTTP ${res.status}）`);
+  let parsed;
+  try{ parsed = await res.json(); }
+  catch(_){ throw syncErr('FORMAT', '数据格式异常。'); }
+  return Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+}
+async function updatePublicJSON(dir, qid, mutate, message){
+  if(!canComment()) throw syncErr('AUTH', '请先登录云同步账号后再提交。');
+  const target = syncTarget(cfg.sync);
+  const base = `/repos/${encodeURIComponent(target.owner)}/${encodeURIComponent(target.repo)}`;
+  const path = `${dir}/${qid}.json`;
+  for(let attempt=0; attempt<6; attempt++){
+    let data = [], sha = null;
+    try{
+      const got = await ghApi('GET', `${base}/contents/${path}?ref=${encodeURIComponent(COMMENTS_BRANCH)}`, null, target.token);
+      sha = got.sha || null;
+      const b64 = String(got.content || '').replace(/\s+/g, '');
+      if(b64){
+        try{
+          const parsed = JSON.parse(utf8Decode(b64decode(b64)));
+          data = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+        }catch(_){ data = []; }
+      }
+    }catch(e){ if(e.status !== 404) throw syncHttpError(e, target); }
+    const next = mutate(Array.isArray(data) ? data.slice() : []);
+    const body = { message: message || `chore(${dir}): ${qid}`, content: b64encode(utf8Encode(JSON.stringify(next))), branch: COMMENTS_BRANCH };
+    if(sha) body.sha = sha;
+    try{
+      const res = await ghApi('PUT', `${base}/contents/${path}`, body, target.token);
+      return { data: next, sha: res?.content?.sha || '' };
+    }catch(e){
+      const msg = `${e.apiMessage || ''} ${e.message || ''}`;
+      if(e.status === 409 || (e.status === 422 && /sha|does not match|is at .* but expected/i.test(msg))){
+        if(attempt < 5){ await syncRetryDelay(attempt); continue; }
+        throw syncErr('CONFLICT', '刚刚有其他用户更新了这条内容，请稍后重试。');
+      }
+      throw syncHttpError(e, target);
+    }
+  }
+  throw syncErr('CONFLICT', '提交冲突，请稍后重试。');
+}
+function commentsBodyHTML(qid){
+  const c = COMMENTS_CACHE.get(qid);
+  if(!c) return `<div class="comment-empty"><span>查看其他同学的记忆点与讨论。</span><button type="button" class="btn small ghost" data-action="comments-load" data-id="${esc(qid)}">加载评论</button></div>`;
+  if(c.status === 'loading') return `<div class="comment-empty">正在加载评论…</div>`;
+  if(c.status === 'error') return `<div class="comment-empty"><span>${esc(c.error || '评论加载失败')}</span><button type="button" class="btn small ghost" data-action="comments-load" data-id="${esc(qid)}">重试</button></div>`;
+  if(!c.items.length) return `<div class="comment-empty">还没有评论，来写第一条。</div>`;
+  return c.items.slice().sort((a, b) => a.ts - b.ts).map(it => `<div class="comment-item"><div class="comment-meta"><b>${esc(it.user || '匿名')}</b><span>${formatDateTime(it.ts)}</span></div><div class="comment-text">${esc(it.text)}</div></div>`).join('');
+}
+function commentCountText(qid){
+  const c = COMMENTS_CACHE.get(qid);
+  return c && c.status === 'ready' ? `${c.items.length} 条` : '';
+}
+function commentsBoxHTML(qid, opts={}){
+  return `<section class="comments-box" data-qid="${esc(qid)}" data-autoload="${opts.autoload ? '1' : '0'}">
+    <div class="comments-head"><b>${icon('message',16)} 题目评论</b><span data-comments-count>${commentCountText(qid)}</span></div>
+    <div class="comments-body" data-comments-body="${esc(qid)}">${commentsBodyHTML(qid)}</div>
+    ${canComment() ? `<div class="comment-form"><label class="sr-only" for="commentInput-${esc(qid)}">发表评论</label><textarea id="commentInput-${esc(qid)}" data-comment-input maxlength="${COMMENT_MAX}" rows="2" placeholder="分享记忆点或提问（2–300 字，公开可见）"></textarea><div class="comment-form-foot"><small>以账号「${esc(activeAccount)}」公开发布，请勿填写隐私信息。</small><button type="button" class="btn small" data-action="comment-submit" data-id="${esc(qid)}">发表评论</button></div></div>` : `<div class="comment-hint">${activeAccount === 'local' ? '当前未登录云同步账号，可查看已有评论；登录后可发表评论。' : '云同步尚未登录完成，可查看已有评论；登录并同步后可发表评论。'}</div>`}
+  </section>`;
+}
+function refreshCommentBoxes(qid){
+  document.querySelectorAll('.comments-box').forEach(box => {
+    if(box.dataset.qid !== qid) return;
+    const body = box.querySelector('[data-comments-body]');
+    const count = box.querySelector('[data-comments-count]');
+    if(body) body.innerHTML = commentsBodyHTML(qid);
+    if(count) count.textContent = commentCountText(qid);
+  });
+}
+async function ensureComments(qid, force=false){
+  if(!QUESTION_BY_ID.has(qid)) return;
+  const prev = COMMENTS_CACHE.get(qid);
+  if(!force && prev && (prev.status === 'ready' || prev.status === 'loading' || prev.status === 'error')) return;
+  COMMENTS_CACHE.set(qid, { status:'loading', items:prev?.items || [], error:'' });
+  refreshCommentBoxes(qid);
+  try{
+    const raw = await readPublicJSON('comments', qid);
+    const items = raw.map(normalizeComment).filter(Boolean).slice(-200);
+    COMMENTS_CACHE.set(qid, { status:'ready', items, error:'' });
+  }catch(err){
+    COMMENTS_CACHE.set(qid, { status:'error', items:prev?.items || [], error:(err && err.message) || '加载失败' });
+  }
+  refreshCommentBoxes(qid);
+}
+function maybeAutoLoadComments(){
+  document.querySelectorAll('.comments-box[data-autoload="1"]').forEach(box => {
+    const qid = box.dataset.qid;
+    if(qid && !COMMENTS_CACHE.has(qid)) ensureComments(qid).catch(() => {});
+  });
+}
+function openCommentsModal(qid){
+  if(!QUESTION_BY_ID.has(qid)) return;
+  if(!ui.modal){ dialogReturnFocus = document.activeElement; dialogReturnSelector = focusDescriptor(dialogReturnFocus); }
+  ui.modal = { type:'comments', id:qid }; render();
+}
+async function submitComment(qid){
+  if(!canComment()){ toast('请先登录云同步账号再发表评论', 'warn'); return; }
+  const box = Array.from(document.querySelectorAll('.comments-box')).find(b => b.dataset.qid === qid);
+  const ta = box ? box.querySelector('[data-comment-input]') : null;
+  if(!ta){ toast('评论输入框未找到', 'error'); return; }
+  const text = ta.value.trim();
+  if(text.length < COMMENT_MIN){ toast('评论至少写 2 个字', 'warn'); ta.focus(); return; }
+  if(text.length > COMMENT_MAX){ toast('评论不能超过 300 字', 'warn'); ta.focus(); return; }
+  const btn = box.querySelector('[data-action="comment-submit"]');
+  if(btn){ btn.disabled = true; btn.textContent = '发布中…'; }
+  try{
+    const item = { id:'c_' + randomHex(6), user:activeAccount, text, ts:Date.now() };
+    await updatePublicJSON('comments', qid, arr => {
+      const clean = arr.filter(x => x && typeof x === 'object');
+      clean.push(item);
+      return clean.slice(-200);
+    }, `chore(comments): ${qid} ${item.ts}`);
+    ta.value = '';
+    COMMENTS_CACHE.delete(qid);
+    toast('评论已发布', 'success');
+    await ensureComments(qid, true);
+  }catch(err){
+    toast((err && err.message) || '评论发布失败', 'error');
+  }finally{
+    if(btn && btn.isConnected){ btn.disabled = false; btn.textContent = '发表评论'; }
+  }
+}
+function openCorrectionModal(qid){
+  if(!QUESTION_BY_ID.has(qid)) return;
+  if(!ui.modal){ dialogReturnFocus = document.activeElement; dialogReturnSelector = focusDescriptor(dialogReturnFocus); }
+  ui.modal = { type:'correction', id:qid }; render();
+}
+async function submitCorrection(qid){
+  if(!canComment()){ toast('请先登录云同步账号再提交纠错', 'warn'); return; }
+  const typeEl = $('#correctionType'), textEl = $('#correctionText');
+  if(!typeEl || !textEl) return;
+  const text = textEl.value.trim();
+  if(text.length < CORRECTION_MIN){ toast('请至少写 5 个字说明问题', 'warn'); textEl.focus(); return; }
+  if(text.length > CORRECTION_MAX){ toast('说明不能超过 500 字', 'warn'); textEl.focus(); return; }
+  const btn = $('#correctionSubmit');
+  if(btn){ btn.disabled = true; btn.textContent = '提交中…'; }
+  try{
+    const item = { id:'r_' + randomHex(6), user:activeAccount, type:typeEl.value || '其他', text, ts:Date.now(), status:'open', qid };
+    await updatePublicJSON('corrections', qid, arr => {
+      const clean = arr.filter(x => x && typeof x === 'object');
+      clean.push(item);
+      return clean.slice(-100);
+    }, `chore(corrections): ${qid} ${item.ts}`);
+    toast('纠错已提交，感谢反馈', 'success');
+    ui.modal = null; render();
+  }catch(err){
+    toast((err && err.message) || '纠错提交失败', 'error');
+    if(btn){ btn.disabled = false; btn.textContent = '提交纠错'; }
+  }
+}
+
 /* ---------- toast / modal / recite utilities ---------- */
 function toast(msg, type='success'){
   const root = $('#toasts'); if(!root) return;
@@ -1373,6 +1637,7 @@ function pickStudyPoints(limit=10){
 /* ---------- navigation ---------- */
 function parseHash(){
   const v = (location.hash || '').replace(/^#/, '');
+  if(v === 'quiz-mock') return 'mock';
   return VIEWS.includes(v) ? v : 'dashboard';
 }
 function go(view){
@@ -1393,6 +1658,7 @@ function navItems(){
     { view:'dashboard', label:'首页', icon:'home' },
     { view:'points', label:'考点', icon:'book' },
     { view:'quiz', label:'刷题', icon:'edit' },
+    { view:'mock', label:'模考', icon:'clock', badge:mock.active ? '考' : 0 },
     { view:'wrong', label:'错题', icon:'alert', badge:wrongCount },
     { view:'favorites', label:'收藏', icon:'star' },
     { view:'stats', label:'统计', icon:'chart' },
@@ -1462,9 +1728,10 @@ function renderDashboard(){
       <div class="hero-main">
         <div class="eyebrow">基础医学 · 8 科 · 一阶段</div>
         <h1>一阶段考试复习</h1>
-        <p class="hero-sub">${TOTAL_POINTS} 个高频与常考考点，${TOTAL_QUESTIONS} 道 A1 / A2 配套练习，每个考点至少 2 道配套题。没有每日任务和打卡压力——按当天状态，想背就点开，想刷就开始，想停就退出，已答内容即时保存。</p>
+        <p class="hero-sub">${TOTAL_POINTS} 个高频与常考考点，${TOTAL_QUESTIONS} 道 A1 / A2 / B1 配套练习，每个考点至少 2 道配套题；另设 200 题整卷模考（120 分钟 · 每题 0.5 分）。没有每日任务和打卡压力——按当天状态，想背就点开，想刷就开始，想停就退出，已答内容即时保存。</p>
         <div class="hero-actions">
           <button type="button" class="btn primary" data-action="quick-quiz">${icon('shuffle',17)} 随机刷一组题（20 题）</button>
+          <button type="button" class="btn ghost" data-action="go" data-view="mock">${icon('clock',17)} 整卷模考（200 题）</button>
           <button type="button" class="btn ghost" data-action="quick-recite">${icon('cards',17)} 背 10 个考点</button>
           <button type="button" class="btn ghost" data-action="go-wrong">${icon('alert',17)} 重练错题${st.wrong ? ' · ' + st.wrong : ''}</button>
         </div>
@@ -1591,13 +1858,32 @@ function quizPoolFor(config){
     return true;
   });
 }
+function makeQuizItem(q){
+  // B1 共用选项题不逐题打乱选项，否则同一组小题的 A–E 选项会错位。
+  const order = q.type === 'B1' ? [0,1,2,3,4] : shuffle([0,1,2,3,4]);
+  return { id:q.id, order, ansPos:order.indexOf(q.answer) };
+}
+function arrangeQuizItems(picked, doShuffle){
+  const items = picked.map(makeQuizItem);
+  if(!doShuffle) return items;
+  const normal = [], groupMap = new Map();
+  for(const it of items){
+    const q = QUESTION_BY_ID.get(it.id);
+    if(q && q.type === 'B1' && q.groupId){
+      if(!groupMap.has(q.groupId)) groupMap.set(q.groupId, []);
+      groupMap.get(q.groupId).push(it);
+    } else normal.push(it);
+  }
+  const b1 = [];
+  for(const gid of shuffle(Array.from(groupMap.keys()))) b1.push(...groupMap.get(gid));
+  return [...shuffle(normal), ...b1];
+}
 function beginQuiz(pool, config){
   if(!pool.length){ toast('这个范围内暂时没有题目，换个范围试试', 'warn'); return; }
   const size = config.size === 'all' ? 0 : Math.max(1, Number(config.size) || 20);
   let picked = pool.slice();
   if(size && picked.length > size) picked = config.shuffle === false ? picked.slice(0, size) : shuffle(picked).slice(0, size);
-  const items = picked.map(q => { const order = shuffle([0,1,2,3,4]); return { id:q.id, order, ansPos:order.indexOf(q.answer) }; });
-  quiz = { active:true, finished:false, config:{ ...config }, queue:config.shuffle === false ? items : shuffle(items),
+  quiz = { active:true, finished:false, config:{ ...config }, queue:arrangeQuizItems(picked, config.shuffle !== false),
     idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:Date.now(), animateNext:true };
   if(ui.view !== 'quiz'){ location.hash = 'quiz'; } else render();
   window.scrollTo(0,0);
@@ -1626,11 +1912,11 @@ function quizSearchCardHTML(q, terms){
   const status = r && r.w ? '<span class="badge search-flag wrong">错题</span>' : (r && r.a ? '<span class="badge search-flag">已练</span>' : '');
   return `<article class="search-q-card" data-qid="${q.id}">
     <div class="search-q-head">
-      <span class="badge type-${q.type}">${q.type === 'A2' ? 'A2 病例题' : 'A1 单选题'}</span>
+      <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
       <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
       <span class="pc-chapter">${esc(q.chapter)}</span>
       ${status}
-      <div class="search-q-actions"><button type="button" class="btn small primary" data-action="practice-one" data-id="${q.id}">${icon('edit',14)} 练这道题</button></div>
+      <div class="search-q-actions"><button type="button" class="btn small primary" data-action="practice-one" data-id="${q.id}">${icon('edit',14)} 练这道题</button><button type="button" class="btn small ghost" data-action="open-comments" data-id="${q.id}">${icon('message',14)} 评论</button><button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button></div>
     </div>
     <h3 class="search-q-stem">${highlightTerms(q.stem, terms)}</h3>
     <div class="search-q-answer">正确答案：<b>${letters[q.answer]}．${highlightTerms(q.options[q.answer], terms)}</b></div>
@@ -1670,7 +1956,7 @@ function renderQuizSetup(){
   const subChips = [{ key:'all', name:'全部' }, ...SUBJECTS].map(s => `<button type="button" class="chip ${c.subject===s.key?'active':''}" data-action="quiz-subject" data-subject="${s.key}">${s.key==='all'?'':`<span class="cdot" style="--sc:${subjectColor(s.key)}"></span>`}${esc(s.name)}</button>`).join('');
   const chapters = c.subject === 'all' ? [] : (SUBJECT_BY_KEY.get(c.subject)?.chapters || []);
   const chapterOpts = c.subject === 'all' ? '<option value="all">全部章节（先选单科后可细分）</option>' : `<option value="all">全部章节</option>` + chapters.map(ch => `<option value="${esc(ch.key)}" ${c.chapter===ch.key?'selected':''}>${esc(ch.label)}</option>`).join('');
-  const typeChips = [['all','全部题型'],['A1','A1 单句型'],['A2','A2 病例题']].map(([v,l]) => `<button type="button" class="chip ${c.type===v?'active':''}" data-action="quiz-type" data-type="${v}">${l}</button>`).join('');
+  const typeChips = [['all','全部题型'],['A1','A1 单句型'],['A2','A2 病例题'],['B1','B1 共用选项']].map(([v,l]) => `<button type="button" class="chip ${c.type===v?'active':''}" data-action="quiz-type" data-type="${v}">${l}</button>`).join('');
   const scopeChips = [['all','全部题目'],['new','只做未做'],['wrong','错题本'],['fav','收藏题']].map(([v,l]) => `<button type="button" class="chip ${c.scope===v?'active':''}" data-action="quiz-scope" data-scope="${v}">${l}</button>`).join('');
   const sizeChips = [['10','10 题'],['20','20 题'],['30','30 题'],['all','全部']].map(([v,l]) => `<button type="button" class="chip ${String(c.size)===v?'active':''}" data-action="quiz-size" data-size="${v}">${l}</button>`).join('');
   const takeCount = c.size === 'all' ? pool.length : Math.min(pool.length, Number(c.size) || 20);
@@ -1714,7 +2000,7 @@ function renderQuizSetup(){
           <div class="chips">${sizeChips}</div>
         </div>
         <div class="setup-start">
-          <div class="setup-count"><b>${pool.length}</b> 道题符合当前范围 · 本组 <b>${takeCount}</b> 题 · 选项每次随机打乱</div>
+          <div class="setup-count"><b>${pool.length}</b> 道题符合当前范围 · 本组 <b>${takeCount}</b> 题 · A1/A2 选项随机，B1 选项共用且顺序固定</div>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
             <label class="checkline"><input type="checkbox" id="quizShuffle" ${c.shuffle?'checked':''}> 题目顺序随机</label>
             <button type="button" class="btn primary" data-action="quiz-start" ${pool.length?'':'disabled'}>${icon('edit',17)} 开始刷题</button>
@@ -1729,6 +2015,8 @@ function renderQuizSetup(){
           <li>按学科 / 章节：针对薄弱科目补漏。</li>
           <li>错题本：只练以前答错、还没答对的题；答对后自动移出。</li>
           <li>答完立即看解析和对应考点，不用等整组结束。</li>
+          <li>B1 共用选项题会整组连续出现，A–E 选项与同组小题完全一致。</li>
+          <li>想模拟正式考试，请到「模考」做 200 题整卷（120 分钟）。</li>
         </ul>
       </aside>
     </div>`;
@@ -1769,14 +2057,23 @@ function renderQuizSession(){
       </div>
     </div>` : '';
   const undoRow = answered && (quiz.revealMode === 'answer' || quiz.revealMode === 'point') && quiz.revealUndo ? `<div class="q-undo-row"><span>误点了？可撤销这次判错，改为只看解析、不计分。</span><button type="button" class="btn small ghost" data-action="quiz-undo-reveal">撤销判错（不计分）</button></div>` : '';
-  const feedback = answered ? `<div class="feedback ${feedbackClass}">
+  const feedback = answered ? `<div class="feedback ${feedbackClass}" aria-live="polite">
       <div class="fb-title">${feedbackTitle}</div>
       <div class="fb-answer">正确答案：<b>${ansLetter}．${esc(q.options[q.answer])}</b></div>
       <div class="fb-exp"><b>解析：</b>${esc(q.explanation)}</div>
       <div class="fb-src">来源：${esc(q.source)}</div>
       <div class="fb-point"><span>关联考点：<b>${esc(POINT_BY_ID.get(q.pointId)?.title || '')}</b></span><button type="button" class="btn small ghost" data-action="quiz-view-point" data-id="${q.pointId}">查看考点</button></div>
+      <div class="fb-tools"><button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button></div>
       ${undoRow}
+      ${commentsBoxHTML(q.id, { autoload:true })}
     </div>` : '';
+  let b1Banner = '';
+  if(q.type === 'B1'){
+    const members = quiz.queue.map((it, i) => ({ it, i })).filter(x => QUESTION_BY_ID.get(x.it.id)?.groupId === q.groupId);
+    const first = members.length ? members[0].i : quiz.idx;
+    const last = members.length ? members[members.length - 1].i : quiz.idx;
+    b1Banner = `<div class="mock-q-banner"><b>B1 共用选项配伍题</b><span>${esc(q.groupTitle || '')} · 本组第 ${first + 1}–${last + 1} 题共用下列 A–E 选项，选项顺序固定、不逐题打乱。</span></div>`;
+  }
   return `<div class="quiz-shell">
     <div class="quiz-top">
       <button type="button" class="btn small ghost" data-action="quiz-end">${icon('arrowLeft',15)} 结束本次</button>
@@ -1787,8 +2084,9 @@ function renderQuizSession(){
       <button type="button" class="icon-btn star-btn ${fav?'on':''}" data-action="quiz-toggle-fav" data-id="${q.id}" title="${fav?'取消收藏本题':'收藏本题'}">${icon('star',19)}</button>
     </div>
     <div class="q-card${quiz.animateNext ? ' q-enter' : ''}">
+      ${b1Banner}
       <div class="q-meta">
-        <span class="badge type-${q.type}">${q.type === 'A2' ? 'A2 病例题' : 'A1 单选题'}</span>
+        <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
         <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
         <span class="pc-chapter">${esc(q.chapter)}</span>
       </div>
@@ -1838,6 +2136,381 @@ function renderQuiz(){
   return renderQuizSetup();
 }
 
+/* ============================================================
+ * 整卷模考：200 题 / 120 分钟 / 每题 0.5 分
+ * ============================================================ */
+function emptyMock(){ return { active:false, finished:false, paper:null, idx:0, answers:{}, startedAt:0, endsAt:0, finishedAt:0, submitting:false }; }
+function mockStorageKey(){ return 'stage1_review_mock_v1_' + activeAccount; }
+function saveMock(){
+  try{
+    if(mock && mock.paper) localStorage.setItem(mockStorageKey(), JSON.stringify(mock));
+    else localStorage.removeItem(mockStorageKey());
+  }catch(_){}
+}
+function loadMock(){
+  try{
+    const raw = localStorage.getItem(mockStorageKey());
+    if(!raw) return emptyMock();
+    const parsed = JSON.parse(raw);
+    if(!parsed || !parsed.paper || !Array.isArray(parsed.paper.items)) return emptyMock();
+    const items = parsed.paper.items.filter(it => it && QUESTION_BY_ID.has(it.id));
+    if(items.length !== Number(EXAM_BP?.total || 200)) return emptyMock();
+    const answers = {};
+    if(parsed.answers && typeof parsed.answers === 'object'){
+      for(const [k, v] of Object.entries(parsed.answers)){
+        const n = Number(v); if(Number.isInteger(n) && n >= 0 && n <= 4) answers[k] = n;
+      }
+    }
+    return {
+      active: parsed.active === true,
+      finished: parsed.finished === true,
+      paper: { ...parsed.paper, items },
+      idx: clamp(Math.trunc(toNumber(parsed.idx, 0)), 0, items.length - 1),
+      answers,
+      startedAt: toNumber(parsed.startedAt, 0),
+      endsAt: toNumber(parsed.endsAt, 0),
+      finishedAt: toNumber(parsed.finishedAt, 0),
+      submitting: false
+    };
+  }catch(_){ return emptyMock(); }
+}
+function pickGroupsForTotal(groups, target){
+  const dp = new Map([[0, []]]);
+  for(const g of groups){
+    const n = g.items.length;
+    for(const [sum, list] of Array.from(dp.entries())){
+      const ns = sum + n;
+      if(ns > target || dp.has(ns)) continue;
+      dp.set(ns, list.concat([g]));
+    }
+    if(dp.has(target)) break;
+  }
+  return dp.get(target) || null;
+}
+function buildMockPaper(){
+  const bp = EXAM_BP;
+  if(!bp || !bp.subjects) throw new Error('缺少模考蓝图，无法组卷');
+  const buckets = new Map();
+  for(const s of SUBJECTS) buckets.set(s.key, { a1:[], a2:[], groups:new Map() });
+  for(const q of QUESTIONS){
+    const b = buckets.get(q.subjectKey); if(!b) continue;
+    if(q.type === 'A1') b.a1.push(q);
+    else if(q.type === 'A2') b.a2.push(q);
+    else if(q.type === 'B1' && q.groupId){
+      if(!b.groups.has(q.groupId)) b.groups.set(q.groupId, { id:q.groupId, subjectKey:q.subjectKey, title:q.groupTitle || '', items:[] });
+      b.groups.get(q.groupId).items.push(q);
+    }
+  }
+  for(const b of buckets.values()) for(const g of b.groups.values()) g.items.sort((x, y) => String(x.id).localeCompare(String(y.id)));
+  const a1Picked = [], a2Picked = [], b1GroupsPicked = [];
+  for(const s of SUBJECTS){
+    const quota = bp.subjects[s.key]; if(!quota) continue;
+    const b = buckets.get(s.key);
+    if(!b || b.a1.length < quota.a1 || b.a2.length < quota.a2) throw new Error(`${s.name} 题量不足以生成模考卷`);
+    a1Picked.push(...shuffle(b.a1).slice(0, quota.a1));
+    a2Picked.push(...shuffle(b.a2).slice(0, quota.a2));
+    const chosen = pickGroupsForTotal(shuffle(Array.from(b.groups.values())), quota.b1);
+    if(!chosen) throw new Error(`${s.name} 的 B1 共用选项组无法凑出 ${quota.b1} 题`);
+    b1GroupsPicked.push(...chosen);
+  }
+  const a1 = a1Picked;
+  const a2 = shuffle(a2Picked);
+  const b1 = [];
+  for(const g of shuffle(b1GroupsPicked)) b1.push(...g.items);
+  const all = [...a1, ...a2, ...b1];
+  if(all.length !== Number(bp.total || 200)) throw new Error(`组卷题量异常：${all.length}`);
+  return {
+    id:'mock_' + randomHex(8), createdAt:Date.now(),
+    durationMin:bp.durationMin || 120, total:all.length,
+    pointsPer:bp.pointsPerQuestion || 0.5, totalScore:bp.totalScore || 100,
+    counts:{ a1:a1.length, a2:a2.length, b1:b1.length },
+    items: all.map(q => ({ id:q.id, order:[0,1,2,3,4], ansPos:q.answer, section:q.type }))
+  };
+}
+function mockRemainingMs(){ return mock.paper ? Math.max(0, mock.endsAt - Date.now()) : 0; }
+function formatTimer(ms){
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
+}
+function formatScore(n){ const v = Math.round(Number(n || 0) * 10) / 10; return Number.isInteger(v) ? String(v) : v.toFixed(1); }
+function formatUsedTime(ms){
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)} 分 ${pad2(s % 60)} 秒`;
+}
+function startMockTimer(){
+  if(startMockTimer.timer) return;
+  startMockTimer.timer = setInterval(tickMockTimer, 1000);
+}
+function tickMockTimer(){
+  if(mock.active && mock.paper && !mock.finished && Date.now() >= mock.endsAt){ submitMockExam(true); return; }
+  const el = $('#mockTimer');
+  const rem = mockRemainingMs();
+  if(el){ el.textContent = formatTimer(rem); el.classList.toggle('warn', rem <= 10 * 60 * 1000); }
+  const bar = $('#mockTimeBar');
+  if(bar && mock.paper){
+    const total = (mock.paper.durationMin || 120) * 60000;
+    bar.style.width = `${Math.max(0, Math.min(100, rem / total * 100))}%`;
+  }
+}
+function startMockExam(){
+  if(mock.active && !mock.finished){ if(ui.view !== 'mock') go('mock'); else render(); return; }
+  try{
+    const paper = buildMockPaper();
+    const now = Date.now();
+    mock = { active:true, finished:false, paper, idx:0, answers:{}, startedAt:now, endsAt:now + (paper.durationMin || 120) * 60000, finishedAt:0, submitting:false };
+    saveMock(); startMockTimer();
+    if(ui.view !== 'mock'){ location.hash = 'mock'; } else render();
+    window.scrollTo(0, 0);
+    toast('已开始 200 题整卷模考，计时 120 分钟', 'success');
+  }catch(err){ toast((err && err.message) || '组卷失败，请稍后重试', 'error'); }
+}
+function mockAnsweredCount(){
+  if(!mock.paper) return 0;
+  let n = 0;
+  for(let i = 0; i < mock.paper.items.length; i++) if(mock.answers[i] !== undefined && mock.answers[i] !== null) n += 1;
+  return n;
+}
+function mockSectionText(idx){
+  const p = mock.paper; if(!p) return '';
+  const n1 = p.counts?.a1 || 0, n2 = p.counts?.a2 || 0;
+  if(idx < n1) return `A1 单句型最佳选择题（1–${n1}）`;
+  if(idx < n1 + n2) return `A2 病例摘要型最佳选择题（${n1 + 1}–${n1 + n2}）`;
+  return `B1 共用选项配伍题（${n1 + n2 + 1}–${p.total}）`;
+}
+function answerMock(i){
+  if(!mock.active || mock.finished || !mock.paper) return;
+  if(!Number.isInteger(i) || i < 0 || i > 4) return;
+  mock.answers[mock.idx] = i;
+  saveMock();
+  renderView();
+}
+function goMockQuestion(idx){
+  if(!mock.paper) return;
+  mock.idx = clamp(idx, 0, mock.paper.items.length - 1);
+  saveMock(); renderView();
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+function mockSheetHTML(){
+  const p = mock.paper; if(!p) return '';
+  const total = p.items.length;
+  const n1 = p.counts?.a1 || 0, n2 = p.counts?.a2 || 0;
+  const buttons = p.items.map((it, i) => {
+    const q = QUESTION_BY_ID.get(it.id);
+    const ans = mock.answers[i] !== undefined && mock.answers[i] !== null;
+    return `<button type="button" class="mock-sheet-btn ${ans ? 'answered' : ''} ${i === mock.idx ? 'current' : ''}" data-action="mock-jump" data-idx="${i}" title="第 ${i + 1} 题 · ${q ? typeLabel(q.type) : ''}">${i + 1}</button>`;
+  }).join('');
+  return `<section class="panel mock-sheet-panel">
+    <div class="mock-sheet-head"><span>答题卡 · 已答 <b>${mockAnsweredCount()}</b> / ${total}</span><span>A1 1–${n1} · A2 ${n1 + 1}–${n1 + n2} · B1 ${n1 + n2 + 1}–${total}</span></div>
+    <div class="mock-sheet">${buttons}</div>
+  </section>`;
+}
+function renderMockIntro(){
+  const bp = EXAM_BP;
+  if(!bp || !bp.subjects){
+    return `<div class="panel empty"><div class="empty-icon">${icon('clock',24)}</div><b>暂未配置模考蓝图</b><span>请重新构建页面数据。</span></div>`;
+  }
+  const rows = SUBJECTS.map(s => {
+    const q = bp.subjects[s.key] || {};
+    return `<tr><td>${esc(s.name)}</td><td>${q.a1 ?? 0}</td><td>${q.a2 ?? 0}</td><td>${q.b1 ?? 0}</td><td><b>${q.total ?? 0}</b></td></tr>`;
+  }).join('');
+  const totals = SUBJECTS.reduce((acc, s) => {
+    const q = bp.subjects[s.key] || {};
+    acc.a1 += q.a1 || 0; acc.a2 += q.a2 || 0; acc.b1 += q.b1 || 0; acc.total += q.total || 0; return acc;
+  }, { a1:0, a2:0, b1:0, total:0 });
+  return `<div class="page-head">
+      <h1>整卷模考</h1>
+      <p>按一阶段模拟卷结构组卷：固定 ${bp.total} 题、${bp.durationMin} 分钟、每题 ${bp.pointsPerQuestion} 分、满分 ${bp.totalScore} 分。答题过程中不显示正误，交卷后统一出分并给出错题解析。</p>
+    </div>
+    <div class="mock-intro">
+      <section class="panel mock-card">
+        <h2>${icon('clock',19)} 模考蓝图与开始</h2>
+        <p class="mock-lead">每次开始都会按下列配额随机抽题；A1 按学科成块排列，A2 混合排列，B1 以完整共用选项组抽取并连续排列。</p>
+        <div class="mock-table-wrap">
+          <table class="mock-blueprint">
+            <thead><tr><th>学科</th><th>A1</th><th>A2</th><th>B1</th><th>合计</th></tr></thead>
+            <tbody>${rows}</tbody>
+            <tfoot><tr><td>合计</td><td>${totals.a1}</td><td>${totals.a2}</td><td>${totals.b1}</td><td>${totals.total}</td></tr></tfoot>
+          </table>
+        </div>
+        <div class="mock-start-row">
+          <span class="mock-start-note">已作答的题和得分会计入刷题统计；错题会进入错题本，未作答不计入已答次数但按 0 分计算。</span>
+          <div style="display:flex;gap:9px;flex-wrap:wrap">
+            ${mock.active && !mock.finished ? `<button type="button" class="btn primary" data-action="go" data-view="mock">${icon('clock',17)} 继续考试</button>` : `<button type="button" class="btn primary" data-action="mock-start">${icon('clock',17)} 开始模考（${bp.total} 题）</button>`}
+            ${mock.finished ? `<button type="button" class="btn ghost" data-action="mock-show-result">${icon('chart',16)} 查看上次成绩</button>` : ''}
+          </div>
+        </div>
+      </section>
+      <aside class="panel mock-card">
+        <h2>考试规则</h2>
+        <ul class="mock-rules">
+          <li>共 ${bp.total} 题：A1 ${bp.a1} 题 + A2 ${bp.a2} 题 + B1 ${bp.b1} 题，每题 ${bp.pointsPerQuestion} 分。</li>
+          <li>考试时长 ${bp.durationMin} 分钟；开始后计时不会暂停，离开本页也会继续倒计时。</li>
+          <li>可用「答题卡」跳题，已选答案可以修改；时间到会自动交卷。</li>
+          <li>B1 共用选项组内各小题共用同一套 A–E 选项，选项顺序固定。</li>
+          <li>中途刷新或关闭页面会保留已答记录和剩余时间；换设备不迁移进行中的模考。</li>
+          <li>交卷后按学科显示正确率和得分，并列出全部错题、未答题的解析。</li>
+        </ul>
+      </aside>
+    </div>`;
+}
+function renderMockSession(){
+  const p = mock.paper; if(!p) return renderMockIntro();
+  const item = p.items[mock.idx]; const q = QUESTION_BY_ID.get(item.id);
+  if(!q) return `<div class="panel empty"><b>题目数据缺失</b></div>`;
+  const letters = 'ABCDE';
+  const chosen = mock.answers[mock.idx];
+  const total = p.items.length;
+  const answered = mockAnsweredCount();
+  const pct = Math.round((mock.idx + 1) / total * 100);
+  const rem = mockRemainingMs();
+  const opts = item.order.map((orig, i) => {
+    const sel = chosen === i;
+    return `<button type="button" class="q-option ${sel ? 'selected' : ''}" data-action="mock-option" data-i="${i}" aria-pressed="${sel ? 'true' : 'false'}"><span class="letter">${letters[i]}</span><span class="q-option-text">${esc(q.options[orig])}</span>${sel ? '<span class="opt-mark">已选</span>' : ''}</button>`;
+  }).join('');
+  let b1Banner = '';
+  if(q.type === 'B1' && q.groupId){
+    const members = p.items.map((it, i) => ({ it, i })).filter(x => QUESTION_BY_ID.get(x.it.id)?.groupId === q.groupId);
+    const first = members.length ? members[0].i : mock.idx;
+    const last = members.length ? members[members.length - 1].i : mock.idx;
+    b1Banner = `<div class="mock-q-banner"><b>B1 共用选项配伍题</b><span>${esc(q.groupTitle || '')} · 第 ${first + 1}–${last + 1} 题共用下列 A–E 选项，选项顺序固定。</span></div>`;
+  }
+  return `<div class="mock-shell">
+    <div class="mock-top">
+      <button type="button" class="btn small ghost" data-action="mock-leave">${icon('arrowLeft',15)} 暂存退出</button>
+      <div class="mock-progress">
+        <div class="quiz-progress-text"><span>第 <b>${mock.idx + 1}</b> / ${total} 题 · ${esc(mockSectionText(mock.idx))}</span><span>已答 <b>${answered}</b> · 未答 ${total - answered}</span></div>
+        <div class="progress"><span id="mockTimeBar" style="width:${Math.max(0, Math.min(100, rem / ((p.durationMin || 120) * 60000) * 100))}%"></span></div>
+      </div>
+      <span class="mock-timer ${rem <= 10 * 60 * 1000 ? 'warn' : ''}" id="mockTimer" aria-label="剩余时间">${formatTimer(rem)}</span>
+      <button type="button" class="btn small ghost" data-action="mock-toggle-sheet">${icon('chart',14)} 答题卡</button>
+      <button type="button" class="btn small primary" data-action="mock-submit">交卷</button>
+    </div>
+    ${ui.mockSheetOpen ? mockSheetHTML() : ''}
+    <div class="q-card">
+      ${b1Banner}
+      <div class="q-meta">
+        <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
+        <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
+        <span class="pc-chapter">${esc(q.chapter)}</span>
+      </div>
+      <h2 class="q-stem">${esc(q.stem)}</h2>
+      <div class="q-options">${opts}</div>
+      <div class="mock-nav">
+        <button type="button" class="btn ghost" data-action="mock-prev" ${mock.idx === 0 ? 'disabled' : ''}>${icon('arrowLeft',16)} 上一题</button>
+        <button type="button" class="btn primary" data-action="mock-next">${mock.idx + 1 >= total ? '最后一题 · 查看答题卡' : '下一题'} ${icon('arrowRight',16)}</button>
+      </div>
+    </div>
+  </div>`;
+}
+function mockOutcome(){
+  const p = mock.paper;
+  const out = { total:0, answered:0, correct:0, wrong:0, unanswered:0, score:0, bySubject:{}, byType:{ A1:{total:0,answered:0,correct:0}, A2:{total:0,answered:0,correct:0}, B1:{total:0,answered:0,correct:0} } };
+  if(!p) return out;
+  out.total = p.items.length;
+  for(const s of SUBJECTS) out.bySubject[s.key] = { total:0, answered:0, correct:0, name:s.name };
+  p.items.forEach((it, i) => {
+    const q = QUESTION_BY_ID.get(it.id); if(!q) return;
+    const b = out.bySubject[q.subjectKey] || (out.bySubject[q.subjectKey] = { total:0, answered:0, correct:0, name:q.subject });
+    const t = out.byType[q.type] || (out.byType[q.type] = { total:0, answered:0, correct:0 });
+    b.total += 1; t.total += 1;
+    const ch = mock.answers[i];
+    if(ch === undefined || ch === null){ out.unanswered += 1; return; }
+    out.answered += 1; b.answered += 1; t.answered += 1;
+    if(it.order[ch] === q.answer){ out.correct += 1; b.correct += 1; t.correct += 1; }
+    else out.wrong += 1;
+  });
+  out.score = out.correct * (p.pointsPer || 0.5);
+  out.accuracy = out.answered ? Math.round(out.correct / out.answered * 100) : 0;
+  return out;
+}
+function submitMockExam(auto=false){
+  if(!mock.paper || mock.finished || mock.submitting) return;
+  mock.submitting = true;
+  mock.active = false; mock.finished = true; mock.finishedAt = Date.now();
+  let recorded = 0;
+  mock.paper.items.forEach((it, i) => {
+    const q = QUESTION_BY_ID.get(it.id); if(!q) return;
+    const ch = mock.answers[i];
+    if(ch === undefined || ch === null) return;
+    const correct = it.order[ch] === q.answer;
+    if(applyAnswerRecord(q.id, correct)) recorded += 1;
+  });
+  if(recorded) commit();
+  mock.submitting = false;
+  saveMock(); ui.modal = null;
+  if(ui.view === 'mock') render(); else { renderSidebar(); renderTopbar(); }
+  window.scrollTo(0, 0);
+  if(auto) toast('考试时间到，已自动交卷', 'warn');
+  else toast(`已交卷：作答 ${recorded} 题`, 'success');
+}
+function renderMockResult(){
+  const p = mock.paper; if(!p) return renderMockIntro();
+  const out = mockOutcome();
+  const letters = 'ABCDE';
+  const usedMs = (mock.finishedAt || Date.now()) - (mock.startedAt || 0);
+  const wrongItems = [];
+  p.items.forEach((it, i) => {
+    const q = QUESTION_BY_ID.get(it.id); if(!q) return;
+    const ch = mock.answers[i];
+    const answered = ch !== undefined && ch !== null;
+    const correct = answered && it.order[ch] === q.answer;
+    if(correct) return;
+    const yourText = answered ? `${letters[ch]}．${q.options[it.order[ch]]}` : '未作答';
+    wrongItems.push(`<div class="mock-review-item">
+      <h4 class="${answered ? '' : 'ok'}">第 ${i + 1} 题 · ${answered ? '回答错误' : '未作答'} · ${esc(q.subject)} · ${typeLabel(q.type)}</h4>
+      <div class="mri-stem">${esc(q.stem)}</div>
+      <div class="mri-line">你的答案：<b>${esc(yourText)}</b>　正确答案：<b>${letters[it.ansPos]}．${esc(q.options[q.answer])}</b></div>
+      <div class="mri-line">解析：${esc(q.explanation)}</div>
+      <div class="mri-line">来源：${esc(q.source)}</div>
+      <div class="mock-review-actions"><button type="button" class="btn small ghost" data-action="open-comments" data-id="${q.id}">${icon('message',14)} 评论</button><button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button></div>
+    </div>`);
+  });
+  const subjRows = SUBJECTS.map(s => {
+    const b = out.bySubject[s.key] || { total:0, answered:0, correct:0 };
+    const acc = b.answered ? Math.round(b.correct / b.answered * 100) : 0;
+    return `<tr><td>${esc(s.name)}</td><td>${b.total}</td><td>${b.correct}</td><td>${b.answered ? acc + '%' : '—'}</td><td>${formatScore(b.correct * (p.pointsPer || 0.5))}</td></tr>`;
+  }).join('');
+  const typeLine = ['A1','A2','B1'].map(t => {
+    const x = out.byType[t] || { total:0, answered:0, correct:0 };
+    return `${t} ${x.correct}/${x.total}`;
+  }).join(' · ');
+  return `<div class="mock-result">
+    <div class="panel summary">
+      <div class="eyebrow">模考完成</div>
+      <div class="sum-score">${formatScore(out.score)}<span style="font-size:22px"> 分</span></div>
+      <div class="sum-label">满分 ${p.totalScore || 100} 分 · 共 ${out.total} 题 · 答对 ${out.correct} 题 · 答错 ${out.wrong} 题 · 未答 ${out.unanswered} 题 · 用时 ${formatUsedTime(usedMs)}</div>
+      <div class="mock-score-grid">
+        <div class="sum-stat"><b>${out.accuracy}%</b><small>作答正确率</small></div>
+        <div class="sum-stat"><b>${out.answered}</b><small>已作答</small></div>
+        <div class="sum-stat"><b>${out.correct}</b><small>答对题数</small></div>
+        <div class="sum-stat"><b>${out.unanswered}</b><small>未作答</small></div>
+      </div>
+      <div class="stat-subhead" style="text-align:left">各学科得分</div>
+      <div class="mock-table-wrap">
+        <table class="mock-blueprint">
+          <thead><tr><th>学科</th><th>题量</th><th>答对</th><th>正确率</th><th>得分</th></tr></thead>
+          <tbody>${subjRows}</tbody>
+        </table>
+      </div>
+      <p class="stats-note" style="text-align:left">题型答对：${typeLine}。未作答题按 0 分计，不写入刷题「已答次数」；已作答题的成绩已计入刷题统计和错题本。</p>
+      <details class="mock-review" ${wrongItems.length ? '' : 'open'}>
+        <summary>查看错题与未答题解析（${wrongItems.length} 题）</summary>
+        ${wrongItems.length ? `<div class="mock-review-list">${wrongItems.join('')}</div>` : `<p style="color:var(--ok);font-weight:600;margin-top:10px">全部答对，很稳。</p>`}
+      </details>
+      <div class="done-actions" style="margin-top:22px">
+        <button type="button" class="btn primary" data-action="mock-start">${icon('refresh',16)} 再测一套</button>
+        <button type="button" class="btn ghost" data-action="go" data-view="wrong">查看错题本</button>
+        <button type="button" class="btn ghost" data-action="go" data-view="quiz">返回刷题</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderMock(){
+  if(mock.active && mock.paper) return renderMockSession();
+  if(mock.finished && mock.paper) return renderMockResult();
+  return renderMockIntro();
+}
+
 /* ---------- render: wrong / favorites ---------- */
 function questionReviewCard(q, opts={}){
   const letters = 'ABCDE';
@@ -1846,21 +2519,25 @@ function questionReviewCard(q, opts={}){
   const optsHtml = q.options.map((o, i) => `<li class="${i===q.answer?'is-answer':''}"><b>${letters[i]}</b><span>${esc(o)}</span>${i===q.answer?'<em>正确答案</em>':''}</li>`).join('');
   const actions = [];
   actions.push(`<button type="button" class="icon-btn star-btn ${fav?'on':''}" data-action="fav-toggle-q" data-id="${q.id}" title="${fav?'取消收藏':'收藏题目'}">${icon('star',17)}</button>`);
+  actions.push(`<button type="button" class="btn small ghost" data-action="open-comments" data-id="${q.id}">${icon('message',14)} 评论</button>`);
+  actions.push(`<button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button>`);
   if(opts.wrong){
     actions.push(`<button type="button" class="btn small ghost" data-action="practice-one" data-id="${q.id}">重练本题</button>`);
     actions.push(`<button type="button" class="btn small ghost" data-action="wrong-remove" data-id="${q.id}">移出错题本</button>`);
   } else {
     actions.push(`<button type="button" class="btn small ghost" data-action="practice-one" data-id="${q.id}">练本题</button>`);
   }
+  const b1Note = q.type === 'B1' && q.groupTitle ? `<div class="mock-q-banner" style="margin:10px 0 0"><b>B1 共用选项配伍题</b><span>${esc(q.groupTitle)} · 同组小题共用下列 A–E 选项。</span></div>` : '';
   return `<article class="review-card" style="--sc:${subjectColor(q.subjectKey)}">
     <div class="review-head">
-      <span class="badge type-${q.type}">${q.type}</span>
+      <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
       <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
       <span class="pc-chapter">${esc(q.chapter)}</span>
       ${opts.wrong && r.a ? `<span class="pc-chapter">累计答错 ${r.wc ? r.wc + ' 次' : '过'}</span>` : ''}
       <div class="review-actions">${actions.join('')}</div>
     </div>
     <h3 class="review-stem">${esc(q.stem)}</h3>
+    ${b1Note}
     <ol class="review-options">${optsHtml}</ol>
     <details class="review-details" open><summary>答案与解析</summary><p><b>正确答案：${letters[q.answer]}．${esc(q.options[q.answer])}</b></p><p>${esc(q.explanation)}</p><p class="src">来源：${esc(q.source)} · 关联考点：${esc(POINT_BY_ID.get(q.pointId)?.title || '')}</p></details>
   </article>`;
@@ -2038,8 +2715,9 @@ function renderSettings(){
           <li><b>新账号：</b>用一个 <span class="code-pill">stage01</span>–<span class="code-pill">stage10</span> 账号和对应密码登录；每个账号的进度保存在 <span class="code-pill">sync/accounts/账号.enc</span>，互不混合。</li>
           <li><b>手机和电脑：</b>两台设备打开同一个网页，在设置里输入相同的账号和密码（新设备再填一次仓库令牌），点「登录并同步」。之后哪边改了进度，另一边打开页面或切回页面时会自动合并。</li>
           <li><b>换账号：</b>先点「退出登录并清除密码」，再输入另一个账号和密码登录。本机每个账号的进度分别保留，切回未登录状态也不会丢。</li>
+          <li><b>评论区与纠错：</b>评论保存在 <span class="code-pill">sync-data</span> 分支 <span class="code-pill">comments/题号.json</span>，纠错保存在 <span class="code-pill">corrections/题号.json</span>，均为公开明文。未登录也可查看评论；登录云同步账号后可发表评论、提交纠错。请勿写入个人隐私。</li>
         </ol>
-        <div class="disclaimer">提示：账号进度经过 AES-GCM 端到端加密，密码和仓库令牌只保存在当前浏览器，不会写进仓库；忘记密码后云端进度无法解密。不要在公共电脑上勾选自动同步。</div>
+        <div class="disclaimer">提示：账号进度经过 AES-GCM 端到端加密，密码和仓库令牌只保存在当前浏览器，不会写进仓库；忘记密码后云端进度无法解密。评论区与纠错为公开内容，不参与进度加密。不要在公共电脑上勾选自动同步。</div>
       </section>
 
       <section class="panel settings-panel">
@@ -2053,14 +2731,17 @@ function renderSettings(){
         </div>
         <div class="stat-subhead">关于这个网页</div>
         <div class="about-list">
-          <div><b>内容范围：</b>解剖学、生理学、生物化学、病理学、免疫学、微生物学、药理学、病理生理学，共 ${TOTAL_POINTS} 个高频与常考考点、${TOTAL_QUESTIONS} 道 A1/A2 配套题（每个考点至少 2 道）。</div>
-          <div><b>学习方式：</b>不设每日计划、倒计时或打卡任务。按当天状态随时开始、随时退出；考点自评和每道题答案都会即时保存。</div>
+          <div><b>内容范围：</b>解剖学、生理学、生物化学、病理学、免疫学、微生物学、药理学、病理生理学，共 ${TOTAL_POINTS} 个高频与常考考点、${TOTAL_QUESTIONS} 道 A1 / A2 / B1 配套题（A1 ${DB.meta?.a1Count ?? '—'}、A2 ${DB.meta?.a2Count ?? '—'}、B1 ${DB.meta?.b1Count ?? '—'}，每个考点至少 2 道）。</div>
+          <div><b>版本范围：</b>${esc(DB.meta?.scopeNote || '药理学抗菌药物章节与病理生理学第十七至二十章不考并已删除；不补充局部解剖学内容。')}</div>
+          <div><b>整卷模考：</b>200 题（A1 150 + A2 20 + B1 30），120 分钟，每题 0.5 分，满分 100 分；每次按学科配额随机抽题，交卷后显示各科得分与错题解析。</div>
+          <div><b>学习方式：</b>不设每日计划、打卡任务。按当天状态随时开始、随时退出；考点自评和每道题答案都会即时保存。模考开始后计时不会暂停，可暂存退出后继续。</div>
+          <div><b>评论与纠错：</b>每道题都有评论区与纠错入口；评论和纠错公开保存在 sync-data 分支，未登录用户可查看评论，登录云同步账号后可发表评论、提交纠错。</div>
           <div><b>掌握度：</b>不会 → 模糊 → 熟悉 → 掌握，四档由你自己判断；统计里「已背」包含四档，「掌握」只计最高档。</div>
           <div><b>数据位置：</b>本机进度保存在浏览器 localStorage，每个账号分开保存（原有账号 <span class="code-pill">longswear</span> 使用 <span class="code-pill">stage1_review_state_v1</span>，新账号使用 <span class="code-pill">stage1_review_state_账号名</span>，未登录使用 <span class="code-pill">stage1_review_state_local</span>）。清除浏览器数据会丢失本机进度，建议定期导出备份或开启云同步。</div>
           <div><b>安装到桌面（PWA）：</b>iPhone 用 Safari 打开后点「分享 → 添加到主屏幕」；Android 用 Chrome 或 Edge 打开后点菜单「安装应用 / 添加到主屏幕」。桌面图标与网页版共用同一套账号同步；若首次打开显示无进度，到本页输入相同的账号和密码并点「登录并同步」即可合并。</div>
           <div><b>版本：</b>${esc(DB.meta?.version || '1.0.0')} · 单文件离线可用 · 适配手机与电脑。</div>
         </div>
-        <div class="disclaimer">${esc(DB.meta?.disclaimer || '内容以人卫版 8 本教材（《医学免疫学》第8版，其余7本第10版）为依据，逐条标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目为原创 A1/A2 练习，不是官方真题，仅供复习参考。')}</div>
+        <div class="disclaimer">${esc(DB.meta?.disclaimer || '内容以人卫版 8 本教材（《医学免疫学》第8版，其余7本第10版）为依据，逐条标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目为原创 A1/A2/B1 练习，不是官方真题，仅供复习参考。')}</div>
       </section>
     </div>`;
 }
@@ -2071,12 +2752,14 @@ function renderView(){
   if(ui.view === 'dashboard') html = renderDashboard();
   else if(ui.view === 'points') html = renderPoints();
   else if(ui.view === 'quiz') html = renderQuiz();
+  else if(ui.view === 'mock') html = renderMock();
   else if(ui.view === 'wrong') html = renderWrong();
   else if(ui.view === 'favorites') html = renderFavorites();
   else if(ui.view === 'stats') html = renderStats();
   else if(ui.view === 'settings') html = renderSettings();
   root.innerHTML = html;
   if(quiz.animateNext) quiz.animateNext = false;
+  maybeAutoLoadComments();
 }
 
 /* ---------- render: modal ---------- */
@@ -2109,6 +2792,46 @@ function pointModalHTML(p){
     </div>
   </div>`;
 }
+function commentsModalHTML(q){
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="commentsModalTitle" tabindex="-1">
+      <div class="modal-head">
+        <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
+        <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
+        <button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x',20)}</button>
+      </div>
+      <div class="modal-body">
+        <h2 id="commentsModalTitle">题目评论</h2>
+        <div class="modal-q">${esc(q.stem)}</div>
+        <div class="src-line">${esc(q.id)} · ${esc(q.chapter)} · ${esc(q.source)}</div>
+        ${commentsBoxHTML(q.id, { autoload:true })}
+      </div>
+    </div>
+  </div>`;
+}
+function correctionModalHTML(q){
+  const can = canComment();
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="correctionModalTitle" tabindex="-1">
+      <div class="modal-head">
+        <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
+        <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
+        <button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x',20)}</button>
+      </div>
+      <div class="modal-body">
+        <h2 id="correctionModalTitle">题目纠错</h2>
+        <div class="correction-quote"><b>${esc(q.id)}</b> · ${esc(q.stem)}<div class="src-line" style="margin-top:5px">${esc(q.source)}</div></div>
+        <div class="field"><label for="correctionType">问题类型</label><select id="correctionType"><option>答案错误</option><option>选项错误</option><option>题干错误</option><option>解析错误</option><option>来源/页码错误</option><option>其他</option></select></div>
+        <div class="field"><label for="correctionText">具体说明（5–500 字）</label><textarea id="correctionText" maxlength="${CORRECTION_MAX}" rows="4" placeholder="说明错在哪里，最好附上教材页码或依据。"></textarea></div>
+        ${can ? `<p class="stats-note">纠错会以账号「${esc(activeAccount)}」公开记录在仓库的 corrections/ 目录，请勿填写隐私信息。</p>` : `<div class="comment-hint">提交纠错需要先登录云同步账号并完成同步；本地用户仍可查看评论区的讨论。</div>`}
+        <div class="confirm-actions">
+          <button type="button" class="btn ghost" data-action="close-modal">取消</button>
+          <button type="button" class="btn primary" id="correctionSubmit" data-action="correction-submit" data-id="${q.id}" ${can ? '' : 'disabled'}>提交纠错</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
 function confirmModalHTML(kind){
   let iconName = 'alert', title = '', msg = '', confirmAction = '', confirmText = '确认', danger = true;
   if(kind === 'reset'){
@@ -2128,6 +2851,13 @@ function confirmModalHTML(kind){
     title = '导入这份备份？';
     msg = `备份中包含 ${pc} 个考点记录和 ${qc} 条题目记录。导入会与当前进度合并，同一考点或题目以备份文件为准，其他本机进度保留。`;
     confirmAction = 'confirm-import'; confirmText = '确认导入';
+  } else if(kind === 'mock-submit'){
+    iconName = 'clock'; danger = false;
+    const total = mock.paper ? mock.paper.items.length : 0;
+    const ans = mockAnsweredCount();
+    title = '确认交卷？';
+    msg = `已作答 ${ans} 题，未作答 ${total - ans} 题。交卷后不能再修改答案，系统会立即计算分数并把已作答题计入刷题统计。`;
+    confirmAction = 'confirm-mock-submit'; confirmText = '确认交卷';
   }
   return `<div class="modal-backdrop" data-action="modal-backdrop">
     <div class="modal-panel" style="width:min(460px,100%)" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" tabindex="-1">
@@ -2154,12 +2884,19 @@ function renderModal(){
     root.innerHTML = p ? pointModalHTML(p) : '';
   } else if(ui.modal.type === 'confirm'){
     root.innerHTML = confirmModalHTML(ui.modal.kind);
+  } else if(ui.modal.type === 'comments'){
+    const q = QUESTION_BY_ID.get(ui.modal.id);
+    root.innerHTML = q ? commentsModalHTML(q) : '';
+  } else if(ui.modal.type === 'correction'){
+    const q = QUESTION_BY_ID.get(ui.modal.id);
+    root.innerHTML = q ? correctionModalHTML(q) : '';
   }
   const key = modalKey();
   const panel = root.querySelector('.modal-panel');
   if(panel && key !== prevKey) focusPanel(panel);
   else if(activeSel){ const again = root.querySelector(activeSel); if(again){ try{ again.focus({ preventScroll:true }); }catch(_){} } }
   dialogOpenKey = key;
+  maybeAutoLoadComments();
 }
 
 /* ---------- render: recite ---------- */
@@ -2375,6 +3112,23 @@ function handleAction(act, el, ev){
     case 'quiz-retry-wrong': { const ids = quiz.wrongIds.slice(); const c = quiz.config || ui.quizSetup; if(ids.length) startQuizFromIds(ids, c); break; }
     case 'quiz-setup-back': quiz.finished = false; quiz.wrongIds = []; render(); window.scrollTo(0,0); break;
 
+    case 'mock-start': startMockExam(); break;
+    case 'mock-show-result': if(mock.finished && mock.paper) renderView(); break;
+    case 'mock-leave': saveMock(); go('dashboard'); toast('模考已暂存，计时仍在进行；从「模考」可继续作答', 'warn'); break;
+    case 'mock-toggle-sheet': ui.mockSheetOpen = !ui.mockSheetOpen; renderView(); break;
+    case 'mock-jump': ui.mockSheetOpen = false; goMockQuestion(Number(el.dataset.idx)); break;
+    case 'mock-option': answerMock(Number(el.dataset.i)); break;
+    case 'mock-prev': goMockQuestion(mock.idx - 1); break;
+    case 'mock-next': { if(!mock.paper) break; if(mock.idx + 1 >= mock.paper.items.length){ ui.mockSheetOpen = true; renderView(); } else goMockQuestion(mock.idx + 1); break; }
+    case 'mock-submit': if(mock.paper && !mock.finished) openConfirm('mock-submit'); break;
+    case 'confirm-mock-submit': submitMockExam(false); break;
+
+    case 'open-comments': openCommentsModal(id); break;
+    case 'open-correction': openCorrectionModal(id); break;
+    case 'comments-load': ensureComments(id, true); break;
+    case 'comment-submit': submitComment(id); break;
+    case 'correction-submit': submitCorrection(id); break;
+
     case 'wrong-subject': ui.wrong.subject = el.dataset.subject || 'all'; renderView(); break;
     case 'wrong-remove': removeWrong(id); toast('已移出错题本', 'success'); render(); break;
     case 'wrong-practice': startQuiz({ subject:ui.wrong.subject, chapter:'all', type:'all', scope:'wrong', shuffle:true, size:'all' }); break;
@@ -2397,6 +3151,7 @@ function handleAction(act, el, ev){
     case 'confirm-reset': {
       state = defaultState(); state.resetAt = Date.now();
       saveStateRaw(); scheduleSync(); ui.modal = null;
+      mock = emptyMock(); saveMock(); ui.mockSheetOpen = false;
       toast('已重置当前账号的全部学习进度', 'success'); render(); break;
     }
     case 'confirm-import': { applyImport(); break; }
@@ -2435,6 +3190,7 @@ async function handleSyncLogin(){
     saveStateRaw(); saveConfig();
     syncRuntime.syncing = false;
     quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
+    mock = loadMock(); ui.mockSheetOpen = false; startMockTimer();
     render();
     toast(out.res.pushed ? `已登录账号 ${name}，并上传最新进度` : `已登录账号 ${name}，云端进度已同步`, 'success');
   }catch(err){
@@ -2564,9 +3320,12 @@ document.addEventListener('touchcancel', () => { quizSwipeStart = null; }, { pas
 function init(){
   state = loadState(activeAccount);
   cfg = loadConfig(activeAccount);
+  mock = loadMock();
+  startMockTimer();
   try{ localStorage.setItem(ACCOUNT_META_KEY, activeAccount); }catch(_){}
   ui.view = parseHash();
   render();
+  tickMockTimer();
   window.addEventListener('hashchange', () => {
     const v = parseHash();
     if(v === ui.view) return;
@@ -2584,6 +3343,7 @@ function init(){
       activeAccount = ACCOUNTS[nextAccount] ? nextAccount : 'local';
       state = loadState(activeAccount);
       cfg = loadConfig(activeAccount);
+      mock = loadMock(); startMockTimer();
       quiz = { active:false, finished:false, config:null, queue:[], idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:0, animateNext:false };
       ui.modal = null;
       render();

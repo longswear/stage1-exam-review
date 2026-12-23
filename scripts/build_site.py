@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "5.9.0"
+VERSION = "6.0.0"
 DATA = ROOT / "data"
 CHAPTERS = json.loads((DATA / "chapters.json").read_text(encoding="utf-8"))
 SRC = ROOT / "src" / "index.template.html"
@@ -27,17 +27,30 @@ SUBJECTS = [
     ("08-pathophysiology.psv", "pathophysiology", "病理生理学", "人卫版《病理生理学》第10版"),
 ]
 
+# v6.0.0 整卷模考蓝图：题型结构为 A1 150 / A2 20 / B1 30，120 分钟，每题 0.5 分，总分 100。
+# 学科总量 = 模拟卷权重 2/3 + 补充学科比例 1/3，四舍五入后配平为 200 题。
+EXAM_BLUEPRINT = {
+    "anatomy": {"a1": 18, "a2": 2, "b1": 3, "total": 23},
+    "physiology": {"a1": 22, "a2": 3, "b1": 4, "total": 29},
+    "biochem": {"a1": 16, "a2": 2, "b1": 3, "total": 21},
+    "immunology": {"a1": 16, "a2": 2, "b1": 4, "total": 22},
+    "microbiology": {"a1": 13, "a2": 2, "b1": 3, "total": 18},
+    "pathology": {"a1": 22, "a2": 3, "b1": 4, "total": 29},
+    "pathophysiology": {"a1": 15, "a2": 2, "b1": 3, "total": 20},
+    "pharmacology": {"a1": 28, "a2": 4, "b1": 6, "total": 38},
+}
+
 
 def stripped_len(text):
     return len(re.sub(r"[\s，。；：、（）()/—\-]", "", text))
 
 
-def write_pwa(version, build_hash):
+def write_pwa(version, build_hash, point_count=0, question_count=0, b1_count=0):
     """Write manifest.webmanifest and sw.js alongside index.html."""
     manifest = {
         "name": "一阶段考试复习",
         "short_name": "一阶段复习",
-        "description": "执业医师一阶段基础医学 8 科：554 个高频与常考考点、1189 道 A1/A2 配套练习，支持手机与电脑加密同步。",
+        "description": f"执业医师一阶段基础医学 8 科：{point_count} 个高频与常考考点、{question_count} 道 A1/A2/B1 配套练习（含 {b1_count} 道 B1 共用选项题）、200 题整卷模考、题目评论区与双端同步。",
         "lang": "zh-CN",
         "dir": "ltr",
         "id": "./",
@@ -57,6 +70,8 @@ def write_pwa(version, build_hash):
         ],
         "shortcuts": [
             {"name": "开始刷题", "short_name": "刷题", "url": "./#quiz",
+             "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+            {"name": "整卷模考", "short_name": "模考", "url": "./#quiz-mock",
              "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"}]},
             {"name": "考点背诵", "short_name": "考点", "url": "./#points",
              "icons": [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"}]},
@@ -211,27 +226,27 @@ def parse_section(lines, expected_fields, label):
 
 def parse_subject(path, key, name, textbook):
     text = path.read_text(encoding="utf-8")
-    sections = {"POINTS": [], "QUESTIONS": []}
+    sections = {"POINTS": [], "QUESTIONS": [], "B1GROUPS": [], "B1QUESTIONS": []}
     current = None
     for raw in text.splitlines():
         s = raw.strip()
         if s.startswith("#SUBJECT|"):
             continue
-        if s == "#POINTS":
-            current = "POINTS"
-            continue
-        if s == "#QUESTIONS":
-            current = "QUESTIONS"
+        if s in ("#POINTS", "#QUESTIONS", "#B1GROUPS", "#B1QUESTIONS"):
+            current = s[1:]
             continue
         if current:
-            if s and not s.startswith("id|chapter|"):
+            if s and not s.startswith("id|chapter|") and not s.startswith("#"):
                 sections[current].append(s)
     p_rows = parse_section(sections["POINTS"], 9, f"{path.name} POINTS")
     q_rows = parse_section(sections["QUESTIONS"], 13, f"{path.name} QUESTIONS")
+    g_rows = parse_section(sections["B1GROUPS"], 7, f"{path.name} B1GROUPS")
+    b_rows = parse_section(sections["B1QUESTIONS"], 8, f"{path.name} B1QUESTIONS")
 
     chapters, chapter_by_label = build_chapter_map(key)
     used_labels = set()
     points, questions, point_ids, question_ids = [], [], set(), set()
+    groups = {}
     cross_chapter = []
     prefix = ID_PREFIX[key]
     for row in p_rows:
@@ -267,7 +282,7 @@ def parse_subject(path, key, name, textbook):
             raise ValueError(f"题目编号重复：{qid}")
         question_ids.add(qid)
         if qtype not in ("A1", "A2"):
-            raise ValueError(f"题目 {qid} 题型只能是 A1/A2")
+            raise ValueError(f"题目 {qid} 题型只能是 A1/A2（B1 请写入 B1QUESTIONS）")
         if answer not in ("A", "B", "C", "D", "E"):
             raise ValueError(f"题目 {qid} 答案只能是 A-E")
         if point_id not in point_ids:
@@ -286,6 +301,51 @@ def parse_subject(path, key, name, textbook):
             "pointId": point_id, "source": source,
         })
 
+    # B1 共用选项组：组内共用 A-E 选项，但每个小题可有独立答案、考点与解析
+    for row in g_rows:
+        gid, gtitle, a, b, c, d, e = row
+        if gid in groups:
+            raise ValueError(f"B1 组编号重复：{gid}")
+        if len({re.sub(r'\s+', '', o) for o in (a, b, c, d, e)}) != 5:
+            raise ValueError(f"B1 组 {gid} 存在重复选项")
+        groups[gid] = {"id": gid, "subjectKey": key, "subject": name, "title": gtitle,
+                       "options": [a, b, c, d, e], "questionIds": []}
+
+    for row in b_rows:
+        qid, chapter, gid, stem, answer, explanation, point_id, source = row
+        if not re.fullmatch(rf"{prefix}-q\d{{2,3}}", qid):
+            raise ValueError(f"B1 题目编号格式错误：{qid}")
+        if qid in question_ids:
+            raise ValueError(f"题目编号重复：{qid}")
+        question_ids.add(qid)
+        if gid not in groups:
+            raise ValueError(f"B1 题目 {qid} 引用的共用选项组不存在：{gid}")
+        if answer not in ("A", "B", "C", "D", "E"):
+            raise ValueError(f"B1 题目 {qid} 答案只能是 A-E")
+        if point_id not in point_ids:
+            raise ValueError(f"B1 题目 {qid} 关联的考点不存在：{point_id}")
+        if clean_chapter(chapter) not in chapter_by_label:
+            raise ValueError(f"B1 题目 {qid} 章节不在规范章节表中：{chapter}")
+        chap = chapter_by_label[clean_chapter(chapter)]
+        src_chap, _ = parse_source(source, chapters, f"B1 题目 {qid}")
+        if chap["key"] != src_chap["key"]:
+            raise ValueError(f"B1 题目 {qid} 章节 {chap['label']} 与来源所在章节 {src_chap['label']} 不一致")
+        used_labels.add(chap["label"])
+        g = groups[gid]
+        g["questionIds"].append(qid)
+        questions.append({
+            "id": qid, "subject": name, "subjectKey": key, "chapter": chap["label"], "chapterKey": chap["key"],
+            "type": "B1", "stem": stem, "options": list(g["options"]),
+            "answer": "ABCDE".index(answer), "explanation": explanation,
+            "pointId": point_id, "source": source,
+            "groupId": gid, "groupTitle": g["title"],
+        })
+
+    for gid, g in groups.items():
+        n = len(g["questionIds"])
+        if not 2 <= n <= 4:
+            raise ValueError(f"B1 组 {gid} 题量应为 2～4 题，实际 {n}")
+
     pmap = {p["id"]: p for p in points}
     for q in questions:
         if q["chapterKey"] != pmap[q["pointId"]]["chapterKey"]:
@@ -295,6 +355,7 @@ def parse_subject(path, key, name, textbook):
         "key": key, "name": name, "textbook": textbook, "file": path.name,
         "chapters": [{"key": c["key"], "label": c["label"]} for c in chapters if c["label"] in used_labels],
         "points": points, "questions": questions,
+        "b1Groups": list(groups.values()),
         "crossChapterQuestions": cross_chapter,
     }
 
@@ -319,6 +380,17 @@ def main():
         a2_count = sum(1 for q in subj["questions"] if q["type"] == "A2")
         if a2_count < 14:
             raise ValueError(f"{name} A2 病例题偏少，应至少 14 题，实际 {a2_count}")
+        bp = EXAM_BLUEPRINT[key]
+        a1_count = sum(1 for q in subj["questions"] if q["type"] == "A1")
+        b1_count = sum(1 for q in subj["questions"] if q["type"] == "B1")
+        if a1_count < bp["a1"] or a2_count < bp["a2"] or b1_count < bp["b1"]:
+            raise ValueError(f"{name} 题量不足以支持整卷模考蓝图：A1 {a1_count}/{bp['a1']}，A2 {a2_count}/{bp['a2']}，B1 {b1_count}/{bp['b1']}")
+        group_sizes = [len(g["questionIds"]) for g in subj["b1Groups"]]
+        reachable = {0}
+        for n in group_sizes:
+            reachable |= {x + n for x in list(reachable)}
+        if bp["b1"] not in reachable:
+            raise ValueError(f"{name} B1 共用选项组题量组合无法凑成蓝图 {bp['b1']} 题（现有组大小 {group_sizes}）")
         for p in subj["points"]:
             if not re.match(r"^人卫版《.+》第(?:10|8)版·.+·p\d+$", p["source"]):
                 raise ValueError(f"考点 {p['id']} 来源未标注教材版次/章节/印刷页：{p['source']}")
@@ -343,9 +415,11 @@ def main():
             raise ValueError(f"题目题干重复：{seen_stems[norm]} 与 {q['id']}：{q['stem']}")
         seen_stems[norm] = q["id"]
 
-    # 防止“正确项明显最长”的应试线索：统计并阻断 ≥6 字的差距
+    # 防止“正确项明显最长”的应试线索：统计并阻断 ≥6 字的差距（B1 为整组共用选项，不适用该线索检测）
     cue6 = []
     for q in all_q:
+        if q["type"] == "B1":
+            continue
         ans_len = stripped_len(q["options"][q["answer"]])
         other_max = max(stripped_len(o) for i, o in enumerate(q["options"]) if i != q["answer"])
         if ans_len - other_max >= 6:
@@ -353,11 +427,25 @@ def main():
     if cue6:
         raise ValueError("以下题目正确项仍明显长于干扰项（≥6字）：" + ", ".join(f"{i}+{m}" for i, m in cue6[:8]))
 
+    a1_total = sum(1 for q in all_q if q["type"] == "A1")
     a2_total = sum(1 for q in all_q if q["type"] == "A2")
+    b1_total = sum(1 for q in all_q if q["type"] == "B1")
+    b1_group_count = sum(len(s["b1Groups"]) for s in subjects)
+    bp_total = sum(v["total"] for v in EXAM_BLUEPRINT.values())
+    bp_a1 = sum(v["a1"] for v in EXAM_BLUEPRINT.values())
+    bp_a2 = sum(v["a2"] for v in EXAM_BLUEPRINT.values())
+    bp_b1 = sum(v["b1"] for v in EXAM_BLUEPRINT.values())
+    if (bp_total, bp_a1, bp_a2, bp_b1) != (200, 150, 20, 30):
+        raise ValueError(f"模考蓝图配比错误：{bp_total}/{bp_a1}/{bp_a2}/{bp_b1}")
+    for s in subjects:
+        if EXAM_BLUEPRINT[s["key"]]["total"] != sum(EXAM_BLUEPRINT[s["key"]][k] for k in ("a1", "a2", "b1")):
+            raise ValueError(f"模考蓝图学科小计不一致：{s['key']}")
     if len(all_p) < 450:
         raise ValueError(f"考点总数异常偏少：{len(all_p)}")
     if a2_total < 120:
         raise ValueError(f"A2 病例题总数偏少：{a2_total}")
+    if b1_total < 30:
+        raise ValueError(f"B1 共用选项题总数偏少：{b1_total}")
     mnemonic_count = sum(1 for p in all_p if p["mnemonic"])
     if mnemonic_count < 140:
         raise ValueError(f"口诀数量偏少：{mnemonic_count}")
@@ -370,49 +458,78 @@ def main():
             "version": VERSION,
             "pointCount": len(all_p),
             "questionCount": len(all_q),
+            "a1Count": a1_total,
             "a2Count": a2_total,
+            "b1Count": b1_total,
+            "b1GroupCount": b1_group_count,
             "mnemonicCount": mnemonic_count,
+            "examBlueprint": {
+                "total": 200, "a1": 150, "a2": 20, "b1": 30,
+                "durationMin": 120, "pointsPerQuestion": 0.5, "totalScore": 100,
+                "subjects": EXAM_BLUEPRINT,
+                "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；A2 20 题、B1 30 题的分科数量沿用模拟卷结构。",
+            },
+            "scopeNote": "v6.0.0 考纲范围：药理抗菌药物章节（第三十九至四十八章）不考并已删除；病理生理学第十七至二十章（肝、肾、脑功能不全及多器官功能障碍）不考并已删除；不补充局部解剖学内容。",
             "textbookEditions": [
                 "《系统解剖学》第10版", "《生理学》第10版", "《生物化学与分子生物学》第10版",
                 "《病理学》第10版", "《医学免疫学》第8版", "《医学微生物学》第10版",
                 "《药理学》第10版", "《病理生理学》第10版",
             ],
-            "disclaimer": "内容以人卫版 8 本教材（《系统解剖学》《生理学》《生物化学与分子生物学》《病理学》《药理学》《病理生理学》《医学微生物学》第10版，《医学免疫学》第8版）为依据，逐条对照教材正文核对并标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目为原创 A1/A2 练习，不是官方真题，也不照搬培训机构题库；仅供复习参考，临床决策请以最新指南和教材为准。",
+            "disclaimer": "内容以人卫版 8 本教材（《系统解剖学》《生理学》《生物化学与分子生物学》《病理学》《药理学》《病理生理学》《医学微生物学》第10版，《医学免疫学》第8版）为依据，逐条对照教材正文核对并标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目为原创 A1/A2/B1 练习（B1 为共用选项配伍题），不是官方真题，也不照搬培训机构题库；仅供复习参考，临床决策请以最新指南和教材为准。",
         },
         "subjects": [{
             "key": s["key"], "name": s["name"], "textbook": s["textbook"],
             "chapters": s["chapters"],
             "pointCount": len(s["points"]), "questionCount": len(s["questions"]),
+            "a1Count": sum(1 for q in s["questions"] if q["type"] == "A1"),
+            "a2Count": sum(1 for q in s["questions"] if q["type"] == "A2"),
+            "b1Count": sum(1 for q in s["questions"] if q["type"] == "B1"),
+            "examQuota": EXAM_BLUEPRINT[s["key"]],
         } for s in subjects],
         "points": all_p,
         "questions": all_q,
     }
     BUILD.mkdir(exist_ok=True)
     (BUILD / "content.json").write_text(json.dumps(content, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    distinct_long = sum(1 for q in all_q if stripped_len(q["options"][q["answer"]]) > max(
+    distinct_long = sum(1 for q in all_q if q["type"] != "B1" and stripped_len(q["options"][q["answer"]]) > max(
         stripped_len(o) for i, o in enumerate(q["options"]) if i != q["answer"]))
     (BUILD / "vocab_report.json").write_text(json.dumps({
         "version": VERSION,
         "subjects": [{"name": s["name"], "points": len(s["points"]), "questions": len(s["questions"]),
                       "a1": sum(1 for q in s["questions"] if q["type"] == "A1"),
                       "a2": sum(1 for q in s["questions"] if q["type"] == "A2"),
+                      "b1": sum(1 for q in s["questions"] if q["type"] == "B1"),
+                      "b1Groups": len(s["b1Groups"]),
                       "mnemonics": sum(1 for p in s["points"] if p["mnemonic"]),
                       "textbook": s["textbook"]} for s in subjects],
-        "totalPoints": len(all_p), "totalQuestions": len(all_q), "a1": len(all_q) - a2_total, "a2": a2_total,
+        "totalPoints": len(all_p), "totalQuestions": len(all_q), "a1": a1_total, "a2": a2_total, "b1": b1_total,
+        "b1Groups": b1_group_count,
         "a2Share": round(a2_total / len(all_q) * 100, 1),
         "mnemonics": mnemonic_count,
         "optionCueUniqueLong": distinct_long,
         "optionCueGap6": 0,
+        "examBlueprint": content["meta"]["examBlueprint"],
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    (BUILD / "metadata_audit.json").write_text(json.dumps({
+        "version": VERSION,
+        "chapterKeyStrategy": "每科按教材章节表生成稳定 chapterKey，展示统一使用规范章节名",
+        "points": len(all_p), "questions": len(all_q),
+        "crossChapterQuestions": sorted([qid for s in subjects for qid in s["crossChapterQuestions"]]),
+        "b1Groups": b1_group_count, "b1Questions": b1_total,
+        "sourceValidation": "全部考点、A1/A2 与 B1 题目均通过版次/章节/页码区间校验",
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     (BUILD / "verification_report.json").write_text(json.dumps({
         "version": VERSION,
         "checks": ["考点数 50–125/科", "每考点≥2题", "A2≥14/科", "题干全局去重", "选项无重复",
                    "考点章节与来源章节一致", "题目章节与来源章节一致", "来源章节与教材页码范围一致",
-                   "来源含版次/章节/印刷页", "正确项最长线索差距≥6字=0", "口诀≥140条"],
-        "points": len(all_p), "questions": len(all_q), "a1": len(all_q) - a2_total, "a2": a2_total,
+                   "来源含版次/章节/印刷页", "正确项最长线索差距≥6字=0（A1/A2）", "口诀≥140条",
+                   "B1 共用选项组 2–4 题/组且选项不重复", "模考蓝图 200 题 = A1 150 + A2 20 + B1 30 可行"],
+        "points": len(all_p), "questions": len(all_q), "a1": a1_total, "a2": a2_total, "b1": b1_total,
+        "b1Groups": b1_group_count,
         "a2Share": round(a2_total / len(all_q) * 100, 1), "mnemonics": mnemonic_count,
         "optionCueUniqueLong": distinct_long, "optionCueGap6": 0,
         "sourcePages": len(all_p) + len(all_q),
+        "examBlueprint": {k: content["meta"]["examBlueprint"][k] for k in ("total", "a1", "a2", "b1", "durationMin", "pointsPerQuestion", "totalScore")},
         "metadata": {
             "chapterKeySource": "data/chapters.json（按人卫教材目录逐章页码范围校验）",
             "chapterLabelMismatch": 0, "pointChapterMismatch": 0, "questionChapterMismatch": 0,
@@ -428,8 +545,8 @@ def main():
     html = template.replace("/*__CONTENT__*/", payload)
     OUT.write_text(html, encoding="utf-8")
     build_hash = hashlib.sha256(html.encode("utf-8")).hexdigest()[:8]
-    write_pwa(VERSION, build_hash)
-    print(f"BUILT {OUT} bytes={OUT.stat().st_size} subjects={len(subjects)} points={len(all_p)} questions={len(all_q)} version={VERSION} pwa={build_hash}")
+    write_pwa(VERSION, build_hash, len(all_p), len(all_q), b1_total)
+    print(f"BUILT {OUT} bytes={OUT.stat().st_size} subjects={len(subjects)} points={len(all_p)} questions={len(all_q)} a1={a1_total} a2={a2_total} b1={b1_total} groups={b1_group_count} version={VERSION} pwa={build_hash}")
 
 
 if __name__ == "__main__":
