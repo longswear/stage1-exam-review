@@ -1,5 +1,5 @@
 {
-  "version": "6.6.6",
+  "version": "6.6.6.6",
   "subjects": [
     {
       "name": "解剖学",
@@ -15,8 +15,8 @@
     {
       "name": "生理学",
       "points": 117,
-      "questions": 269,
-      "a1": 226,
+      "questions": 274,
+      "a1": 231,
       "a2": 28,
       "b1": 15,
       "b1Groups": 6,
@@ -26,8 +26,8 @@
     {
       "name": "生物化学",
       "points": 69,
-      "questions": 170,
-      "a1": 142,
+      "questions": 171,
+      "a1": 143,
       "a2": 16,
       "b1": 12,
       "b1Groups": 4,
@@ -37,8 +37,8 @@
     {
       "name": "病理学",
       "points": 70,
-      "questions": 179,
-      "a1": 143,
+      "questions": 184,
+      "a1": 148,
       "a2": 19,
       "b1": 17,
       "b1Groups": 5,
@@ -48,8 +48,8 @@
     {
       "name": "免疫学",
       "points": 57,
-      "questions": 150,
-      "a1": 120,
+      "questions": 151,
+      "a1": 121,
       "a2": 18,
       "b1": 12,
       "b1Groups": 5,
@@ -70,8 +70,8 @@
     {
       "name": "药理学",
       "points": 60,
-      "questions": 159,
-      "a1": 127,
+      "questions": 160,
+      "a1": 128,
       "a2": 15,
       "b1": 17,
       "b1Groups": 7,
@@ -81,8 +81,8 @@
     {
       "name": "病理生理学",
       "points": 69,
-      "questions": 172,
-      "a1": 133,
+      "questions": 173,
+      "a1": 134,
       "a2": 19,
       "b1": 20,
       "b1Groups": 6,
@@ -91,12 +91,12 @@
     }
   ],
   "totalPoints": 567,
-  "totalQuestions": 1428,
-  "a1": 1156,
+  "totalQuestions": 1442,
+  "a1": 1170,
   "a2": 155,
   "b1": 117,
   "b1Groups": 41,
-  "a2Share": 10.9,
+  "a2Share": 10.7,
   "mnemonics": 288,
   "optionCueUniqueLong": 434,
   "optionCueGap6": 0,
@@ -108,6 +108,7 @@
     "durationMin": 120,
     "pointsPerQuestion": 0.5,
     "totalScore": 100,
+    "subjectJitter": 2,
     "subjects": {
       "anatomy": {
         "a1": 18,
@@ -158,6 +159,6 @@
         "total": 38
       }
     },
-    "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；A2 20 题、B1 30 题的分科数量沿用模拟卷结构。"
+    "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；每次组卷各科 A1 可在基准配额上 ±2 题小幅浮动，全卷 A1 总数仍为 150。A2 20 题、B1 30 题的分科数量固定。"
   }
 }

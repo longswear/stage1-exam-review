@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "6.6.6"
+VERSION = "6.6.6.6"
 DATA = ROOT / "data"
 CHAPTERS = json.loads((DATA / "chapters.json").read_text(encoding="utf-8"))
 SRC = ROOT / "src" / "index.template.html"
@@ -480,8 +480,9 @@ def main():
             "examBlueprint": {
                 "total": 200, "a1": 150, "a2": 20, "b1": 30,
                 "durationMin": 120, "pointsPerQuestion": 0.5, "totalScore": 100,
+                "subjectJitter": 2,
                 "subjects": EXAM_BLUEPRINT,
-                "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；A2 20 题、B1 30 题的分科数量沿用模拟卷结构。",
+                "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；每次组卷各科 A1 可在基准配额上 ±2 题小幅浮动，全卷 A1 总数仍为 150。A2 20 题、B1 30 题的分科数量固定。",
             },
             "scopeNote": "考纲范围：药理抗菌药物章节（第三十九至四十八章）不考并已删除；病理生理学已补充第十七章肝功能不全、第十八章肾功能不全，第十九至二十章（脑功能不全及多器官功能障碍）不考；不补充局部解剖学内容。",
             "textbookEditions": [

@@ -1,5 +1,5 @@
 {
-  "version": "6.6.6",
+  "version": "6.6.6.6",
   "checks": [
     "考点数 50–125/科",
     "每考点≥2题",
@@ -16,16 +16,16 @@
     "模考蓝图 200 题 = A1 150 + A2 20 + B1 30 可行"
   ],
   "points": 567,
-  "questions": 1428,
-  "a1": 1156,
+  "questions": 1442,
+  "a1": 1170,
   "a2": 155,
   "b1": 117,
   "b1Groups": 41,
-  "a2Share": 10.9,
+  "a2Share": 10.7,
   "mnemonics": 288,
   "optionCueUniqueLong": 434,
   "optionCueGap6": 0,
-  "sourcePages": 1995,
+  "sourcePages": 2009,
   "examBlueprint": {
     "total": 200,
     "a1": 150,

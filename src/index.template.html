@@ -2149,7 +2149,7 @@ function adminExportData(format='csv'){
   const rows = adminExportRows();
   const stamp = todayStr().replace(/-/g, '');
   if(format === 'json'){
-    const payload = { app:'stage1-review', exportedAt:new Date().toISOString(), version:DB.meta?.version || '6.6.6', count:rows.length, accounts:rows };
+    const payload = { app:'stage1-review', exportedAt:new Date().toISOString(), version:DB.meta?.version || '6.6.6.6', count:rows.length, accounts:rows };
     downloadTextFile(`账号统计-${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
     toast(`已导出 ${rows.length} 个账号的 JSON 统计`, 'success');
     return;
@@ -3062,7 +3062,7 @@ function renderSidebar(){
         <span style="min-width:0"><b>${adminData.loading ? '正在读取' : '数据已加载'}</b><small>${adminData.loaded ? '点击刷新全部账号' : '点击加载全部账号'}</small></span>
       </button>
       <button type="button" class="btn ghost" data-action="admin-logout" style="margin-top:10px;width:100%">退出登录</button>
-      <div class="side-foot">${esc(String(adminAccountNames().length))} 个普通账号<span class="side-ver">v${esc(DB.meta?.version || '6.6.6')} · by longswear</span></div>`;
+      <div class="side-foot">${esc(String(adminAccountNames().length))} 个普通账号<span class="side-ver">v${esc(DB.meta?.version || '6.6.6.6')} · by longswear</span></div>`;
     return;
   }
   const s = syncVisual();
@@ -3077,19 +3077,19 @@ function renderSidebar(){
       <span class="sync-dot ${s.dot}"></span>
       <span style="min-width:0"><b>${esc(s.title)}</b><small>${esc(s.detail)}</small></span>
     </button>
-    <div class="side-foot">${TOTAL_POINTS} 个考点 · ${TOTAL_QUESTIONS} 道题<br>数据只保存在你的浏览器与你的私有加密文件里<span class="side-ver">v${esc(DB.meta?.version || '6.6.6')} · by longswear</span></div>`;
+    <div class="side-foot">${TOTAL_POINTS} 个考点 · ${TOTAL_QUESTIONS} 道题<br>数据只保存在你的浏览器与你的私有加密文件里<span class="side-ver">v${esc(DB.meta?.version || '6.6.6.6')} · by longswear</span></div>`;
 }
 function renderTopbar(){
   const root = $('#mobileTop'); if(!root) return;
   if(isAdminSession()){
     root.innerHTML = `
-      <div class="mt-brand"><span class="brand-mark">${icon('eye',16)}</span><span class="mt-brand-text"><b>账号数据总览</b><small>v${esc(DB.meta?.version || '6.6.6')} · by longswear</small></span></div>
+      <div class="mt-brand"><span class="brand-mark">${icon('eye',16)}</span><span class="mt-brand-text"><b>账号数据总览</b><small>v${esc(DB.meta?.version || '6.6.6.6')} · by longswear</small></span></div>
       <button type="button" class="mt-sync" data-action="admin-logout"><span>退出</span></button>`;
     return;
   }
   const s = syncVisual();
   root.innerHTML = `
-    <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span class="mt-brand-text"><b>一阶段考试复习</b><small>v${esc(DB.meta?.version || '6.6.6')} · by longswear</small></span></div>
+    <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span class="mt-brand-text"><b>一阶段考试复习</b><small>v${esc(DB.meta?.version || '6.6.6.6')} · by longswear</small></span></div>
     <button type="button" class="mt-sync" data-action="go" data-view="settings"><span class="sync-dot ${s.dot}"></span><span>${esc(s.title)}</span></button>`;
 }
 function render(){
@@ -3777,9 +3777,25 @@ function pickGroupsForTotal(groups, target){
   }
   return dp.get(target) || null;
 }
+function mockSubjectDeltas(jitter){
+  const keys = SUBJECTS.map(s => s.key);
+  const delta = {};
+  for(const k of keys) delta[k] = Math.floor(Math.random() * (jitter * 2 + 1)) - jitter;
+  let sum = keys.reduce((a, k) => a + delta[k], 0);
+  while(sum !== 0){
+    const dir = sum > 0 ? -1 : 1;
+    const cands = shuffle(keys.filter(k => delta[k] + dir >= -jitter && delta[k] + dir <= jitter));
+    if(!cands.length) break;
+    delta[cands[0]] += dir; sum += dir;
+  }
+  if(!keys.some(k => delta[k] !== 0) && jitter > 0){ delta[keys[0]] = 1; delta[keys[1]] = -1; }
+  return delta;
+}
 function buildMockPaper(){
   const bp = EXAM_BP;
   if(!bp || !bp.subjects) throw new Error('缺少模考蓝图，无法组卷');
+  const jitter = Math.max(0, Number(bp.subjectJitter ?? 2) || 0);
+  const deltas = mockSubjectDeltas(jitter);
   const buckets = new Map();
   for(const s of SUBJECTS) buckets.set(s.key, { a1:[], a2:[], groups:new Map() });
   for(const q of QUESTIONS){
@@ -3793,15 +3809,19 @@ function buildMockPaper(){
   }
   for(const b of buckets.values()) for(const g of b.groups.values()) g.items.sort((x, y) => String(x.id).localeCompare(String(y.id)));
   const a1Picked = [], a2Picked = [], b1GroupsPicked = [];
+  const bySubject = {};
   for(const s of SUBJECTS){
     const quota = bp.subjects[s.key]; if(!quota) continue;
     const b = buckets.get(s.key);
-    if(!b || b.a1.length < quota.a1 || b.a2.length < quota.a2) throw new Error(`${s.name} 题量不足以生成模考卷`);
-    a1Picked.push(...shuffle(b.a1).slice(0, quota.a1));
+    const delta = deltas[s.key] || 0;
+    const a1Quota = quota.a1 + delta;
+    if(!b || a1Quota < 0 || b.a1.length < a1Quota || b.a2.length < quota.a2) throw new Error(`${s.name} 题量不足以生成模考卷`);
+    a1Picked.push(...shuffle(b.a1).slice(0, a1Quota));
     a2Picked.push(...shuffle(b.a2).slice(0, quota.a2));
     const chosen = pickGroupsForTotal(shuffle(Array.from(b.groups.values())), quota.b1);
     if(!chosen) throw new Error(`${s.name} 的 B1 共用选项组无法凑出 ${quota.b1} 题`);
     b1GroupsPicked.push(...chosen);
+    bySubject[s.key] = { a1:a1Quota, a2:quota.a2, b1:quota.b1, total:a1Quota + quota.a2 + quota.b1 };
   }
   const a1 = a1Picked;
   const a2 = shuffle(a2Picked);
@@ -3814,6 +3834,7 @@ function buildMockPaper(){
     durationMin:bp.durationMin || 120, total:all.length,
     pointsPer:bp.pointsPerQuestion || 0.5, totalScore:bp.totalScore || 100,
     counts:{ a1:a1.length, a2:a2.length, b1:b1.length },
+    bySubject,
     items: all.map(q => ({ id:q.id, order:[0,1,2,3,4], ansPos:q.answer, section:q.type }))
   };
 }
@@ -3916,10 +3937,10 @@ function renderMockIntro(){
     <div class="mock-intro">
       <section class="panel mock-card">
         <h2>${icon('clock',19)} 模考蓝图与开始</h2>
-        <p class="mock-lead">每次开始都会按下列配额随机抽题；A1 按学科成块排列，A2 混合排列，B1 以完整共用选项组抽取并连续排列。</p>
+        <p class="mock-lead">每次开始会按下列基准配额随机抽题：各科 A1 可在基准上 ±2 题浮动（全卷 A1 合计仍为 150 题），A2、B1 配额固定；A1 按学科成块排列，A2 混合排列，B1 以完整共用选项组抽取并连续排列。</p>
         <div class="mock-table-wrap">
           <table class="mock-blueprint">
-            <thead><tr><th>学科</th><th>A1</th><th>A2</th><th>B1</th><th>合计</th></tr></thead>
+            <thead><tr><th>学科</th><th>A1（基准，±2）</th><th>A2</th><th>B1</th><th>合计</th></tr></thead>
             <tbody>${rows}</tbody>
             <tfoot><tr><td>合计</td><td>${totals.a1}</td><td>${totals.a2}</td><td>${totals.b1}</td><td>${totals.total}</td></tr></tfoot>
           </table>
@@ -3935,7 +3956,7 @@ function renderMockIntro(){
       <aside class="panel mock-card">
         <h2>考试规则</h2>
         <ul class="mock-rules">
-          <li>共 ${bp.total} 题：A1 ${bp.a1} 题 + A2 ${bp.a2} 题 + B1 ${bp.b1} 题，每题 ${bp.pointsPerQuestion} 分。</li>
+          <li>共 ${bp.total} 题：A1 ${bp.a1} 题 + A2 ${bp.a2} 题 + B1 ${bp.b1} 题，每题 ${bp.pointsPerQuestion} 分；各科 A1 配额允许在基准上 ±2 题浮动。</li>
           <li>考试时长 ${bp.durationMin} 分钟；开始后计时不会暂停，离开本页也会继续倒计时。</li>
           <li>可用「答题卡」跳题，已选答案可以修改；时间到会自动交卷。</li>
           <li>B1 共用选项组内各小题共用同一套 A–E 选项，选项顺序固定。</li>
