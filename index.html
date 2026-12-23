@@ -3782,11 +3782,13 @@ document.addEventListener('touchcancel', () => { quizSwipeStart = null; }, { pas
 
 /* ---------- init ---------- */
 function init(){
+  let hasLocalIdentity = false;
+  try{ hasLocalIdentity = !!(localStorage.getItem(ACCOUNT_META_KEY) || localStorage.getItem(STORAGE_KEY) || localStorage.getItem(CONFIG_KEY)); }catch(_){}
   state = loadState(activeAccount);
   cfg = loadConfig(activeAccount);
   mock = loadMock();
   startMockTimer();
-  try{ localStorage.setItem(ACCOUNT_META_KEY, activeAccount); }catch(_){}
+  try{ if(hasLocalIdentity) localStorage.setItem(ACCOUNT_META_KEY, activeAccount); }catch(_){}
   ui.view = parseHash();
   render();
   tickMockTimer();
