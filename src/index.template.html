@@ -290,6 +290,53 @@ a{color:inherit}
 .q-option.wrong .letter{background:#c14e3f;color:#fff}
 .q-option.dim{opacity:.55}
 .q-option:disabled{cursor:default}
+/* B1 共用选项同页展示 */
+.b1-page-pill{display:inline-block;margin-left:5px;padding:1px 7px;border-radius:99px;background:var(--blue-bg);color:#2c5a80;font-size:11px;font-weight:700;vertical-align:1px;white-space:nowrap}
+.quiz-top-spacer{width:38px;height:38px;flex:none}
+.b1-group-banner{margin-bottom:12px}
+.b1-shared-box{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--blue-bg);border:1px solid #cddbe8}
+.b1-shared-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#2c5a80;margin-bottom:8px}
+.b1-shared-head b{font-size:13px}
+.b1-shared-head span{color:var(--muted);font-size:12px}
+.b1-shared-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.b1-shared-list li{display:flex;align-items:flex-start;gap:9px;font-size:14px;line-height:1.55;color:var(--ink-2)}
+.b1-shared-list .letter{width:25px;height:25px;border-radius:50%;background:#fff;border:1px solid #c9d9e6;display:grid;place-items:center;font-size:12px;font-weight:700;color:#2c5a80;flex:none;margin-top:1px}
+.b1-sub{padding:15px 0 4px;margin-top:4px;border-top:1px dashed #d8cfbf}
+.b1-sub:first-of-type{border-top:0;padding-top:4px}
+.b1-sub-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:7px}
+.b1-sub-no{font-size:12.5px;font-weight:700;color:var(--brand);letter-spacing:.02em}
+.b1-sub-head .star-btn{margin-left:auto;width:30px;height:30px;min-height:0}
+.b1-sub-stem{font-family:var(--serif);font-size:17px;line-height:1.65;font-weight:700;margin:0}
+.b1-sub-choices{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.b1-choice{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:48px;height:40px;padding:0 13px;border-radius:11px;border:1.5px solid var(--line);background:#fff;cursor:pointer;transition:border-color .15s,background .15s,transform .1s;font-size:14px;font-weight:700;color:var(--ink-2)}
+.b1-choice:hover:not(:disabled){border-color:#c7bca9;background:#fdfbf5}
+.b1-choice:active:not(:disabled){transform:scale(.97)}
+.b1-choice .letter{width:24px;height:24px;border-radius:50%;background:#f1ecdf;display:grid;place-items:center;font-size:12px;color:var(--ink-2);flex:none}
+.b1-choice.correct{border-color:#57a084;background:var(--ok-bg)}
+.b1-choice.correct .letter{background:#2f7d5c;color:#fff}
+.b1-choice.wrong{border-color:#d38a7e;background:var(--bad-bg)}
+.b1-choice.wrong .letter{background:#c14e3f;color:#fff}
+.b1-choice.dim{opacity:.5}
+.b1-choice:disabled{cursor:default}
+.b1-choice .opt-mark{font-size:14px;color:var(--ok)}
+.b1-choice .opt-mark.wrong{color:var(--bad)}
+.b1-sub .q-reveal-row{margin-top:10px;padding-top:9px}
+.b1-fb{margin-top:11px}
+.b1-fb .fb-point{flex-wrap:wrap;justify-content:flex-start}
+.b1-fb-tools{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.b1-fb-tools .btn{padding:3px 8px;font-size:12px}
+.b1-group-wait{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:12.5px;color:var(--muted);text-align:center;line-height:1.6}
+.b1-group-actions{margin-top:14px}
+@media (max-width:640px){
+  .b1-sub-stem{font-size:16px}
+  .b1-choice{flex:1 1 calc(20% - 8px);min-width:0;padding:0 6px}
+  .b1-shared-box{padding:11px 12px}
+  .b1-shared-list li{font-size:13.5px}
+  .b1-fb-tools{width:100%;margin-left:0}
+  .b1-fb-tools .btn{flex:1;justify-content:center}
+  .b1-page-pill{display:block;margin:2px 0 0;width:max-content}
+  .quiz-top-spacer{display:none}
+}
 .feedback{margin-top:16px;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);animation:qReveal .22s cubic-bezier(.22,.8,.3,1) both}
 .feedback.ok{background:var(--ok-bg);border-color:#c7e0d2}
 .feedback.bad{background:var(--bad-bg);border-color:#efc9c1}
@@ -1683,7 +1730,7 @@ function go(view){
   else location.hash = view;
 }
 function stopQuizSilently(){
-  quiz.active = false; quiz.queue = []; quiz.idx = 0; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = '';
+  quiz.active = false; quiz.queue = []; quiz.idx = 0; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = ''; quiz.group = null;
 }
 
 /* ---------- render: shell ---------- */
@@ -1913,13 +1960,59 @@ function arrangeQuizItems(picked, doShuffle){
   for(const gid of shuffle(Array.from(groupMap.keys()))) b1.push(...groupMap.get(gid));
   return [...shuffle(normal), ...b1];
 }
+function expandB1Groups(pool){
+  // B1 共用选项题必须整组出现：只要命中同组任意一题，就把该组全部小题补进来，并按组连续排列。
+  const gids = new Set(pool.filter(q => q && q.type === 'B1' && q.groupId).map(q => q.groupId));
+  if(!gids.size) return pool.slice();
+  const out = [], addedGroups = new Set(), addedIds = new Set();
+  for(const q of pool){
+    if(!q) continue;
+    if(q.type === 'B1' && q.groupId && gids.has(q.groupId)){
+      if(addedGroups.has(q.groupId)) continue;
+      addedGroups.add(q.groupId);
+      for(const m of QUESTIONS){
+        if(m.type === 'B1' && m.groupId === q.groupId && !addedIds.has(m.id)){ out.push(m); addedIds.add(m.id); }
+      }
+    } else if(!addedIds.has(q.id)){ out.push(q); addedIds.add(q.id); }
+  }
+  return out;
+}
+function pickQuizItems(pool, size, doShuffle){
+  if(!size || pool.length <= size) return pool.slice();
+  // 普通题按 1 题抽取；B1 按完整组作为一个抽取单位，绝不截断共用选项组。
+  const groupMap = new Map(), units = [], added = new Set();
+  for(const q of pool){
+    if(q.type === 'B1' && q.groupId){
+      if(!groupMap.has(q.groupId)) groupMap.set(q.groupId, []);
+      groupMap.get(q.groupId).push(q);
+    }
+  }
+  for(const q of pool){
+    if(q.type === 'B1' && q.groupId){
+      if(added.has(q.groupId)) continue;
+      added.add(q.groupId);
+      const members = groupMap.get(q.groupId).slice().sort((a, b) => QUESTIONS.indexOf(a) - QUESTIONS.indexOf(b));
+      units.push({ items: members });
+    } else {
+      units.push({ items: [q] });
+    }
+  }
+  const ordered = doShuffle ? shuffle(units.slice()) : units;
+  const picked = [];
+  for(const u of ordered){
+    if(picked.length + u.items.length <= size){ picked.push(...u.items); }
+    else if(!picked.length && u.items.length){ picked.push(...u.items); break; }
+  }
+  if(!picked.length && ordered.length) picked.push(...ordered[0].items);
+  return picked;
+}
 function beginQuiz(pool, config){
   if(!pool.length){ toast('这个范围内暂时没有题目，换个范围试试', 'warn'); return; }
   const size = config.size === 'all' ? 0 : Math.max(1, Number(config.size) || 20);
-  let picked = pool.slice();
-  if(size && picked.length > size) picked = config.shuffle === false ? picked.slice(0, size) : shuffle(picked).slice(0, size);
+  const fullPool = expandB1Groups(pool);
+  const picked = pickQuizItems(fullPool, size, config.shuffle !== false);
   quiz = { active:true, finished:false, config:{ ...config }, queue:arrangeQuizItems(picked, config.shuffle !== false),
-    idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:Date.now(), animateNext:true };
+    idx:0, chosen:-1, answered:false, revealMode:'', revealUndo:null, group:null, correctCount:0, answeredCount:0, wrongIds:[], startTs:Date.now(), animateNext:true };
   if(ui.view !== 'quiz'){ location.hash = 'quiz'; } else render();
   window.scrollTo(0,0);
 }
@@ -1987,14 +2080,14 @@ function renderQuizSearchResults(){
 }
 function renderQuizSetup(){
   const c = ui.quizSetup;
-  const pool = quizPoolFor(c);
+  const pool = expandB1Groups(quizPoolFor(c));
   const subChips = [{ key:'all', name:'全部' }, ...SUBJECTS].map(s => `<button type="button" class="chip ${c.subject===s.key?'active':''}" data-action="quiz-subject" data-subject="${s.key}">${s.key==='all'?'':`<span class="cdot" style="--sc:${subjectColor(s.key)}"></span>`}${esc(s.name)}</button>`).join('');
   const chapters = c.subject === 'all' ? [] : (SUBJECT_BY_KEY.get(c.subject)?.chapters || []);
   const chapterOpts = c.subject === 'all' ? '<option value="all">全部章节（先选单科后可细分）</option>' : `<option value="all">全部章节</option>` + chapters.map(ch => `<option value="${esc(ch.key)}" ${c.chapter===ch.key?'selected':''}>${esc(ch.label)}</option>`).join('');
   const typeChips = [['all','全部题型'],['A1','A1 单句型'],['A2','A2 病例题'],['B1','B1 共用选项']].map(([v,l]) => `<button type="button" class="chip ${c.type===v?'active':''}" data-action="quiz-type" data-type="${v}">${l}</button>`).join('');
   const scopeChips = [['all','全部题目'],['new','只做未做'],['wrong','错题本'],['fav','收藏题']].map(([v,l]) => `<button type="button" class="chip ${c.scope===v?'active':''}" data-action="quiz-scope" data-scope="${v}">${l}</button>`).join('');
   const sizeChips = [['10','10 题'],['20','20 题'],['30','30 题'],['all','全部']].map(([v,l]) => `<button type="button" class="chip ${String(c.size)===v?'active':''}" data-action="quiz-size" data-size="${v}">${l}</button>`).join('');
-  const takeCount = c.size === 'all' ? pool.length : Math.min(pool.length, Number(c.size) || 20);
+  const takeCount = c.size === 'all' ? pool.length : pickQuizItems(pool, Number(c.size) || 20, false).length;
   return `
     <div class="page-head">
       <h1>刷题</h1>
@@ -2035,7 +2128,7 @@ function renderQuizSetup(){
           <div class="chips">${sizeChips}</div>
         </div>
         <div class="setup-start">
-          <div class="setup-count"><b>${pool.length}</b> 道题符合当前范围 · 本组 <b>${takeCount}</b> 题 · A1/A2 选项随机，B1 选项共用且顺序固定</div>
+          <div class="setup-count"><b>${pool.length}</b> 道题符合当前范围 · 本组 <b>${takeCount}</b> 题 · A1/A2 选项随机，B1 整组不拆且同页展示</div>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
             <label class="checkline"><input type="checkbox" id="quizShuffle" ${c.shuffle?'checked':''}> 题目顺序随机</label>
             <button type="button" class="btn primary" data-action="quiz-start" ${pool.length?'':'disabled'}>${icon('edit',17)} 开始刷题</button>
@@ -2050,13 +2143,147 @@ function renderQuizSetup(){
           <li>按学科 / 章节：针对薄弱科目补漏。</li>
           <li>错题本：只练以前答错、还没答对的题；答对后自动移出。</li>
           <li>答完立即看解析和对应考点，不用等整组结束。</li>
-          <li>B1 共用选项题会整组连续出现，A–E 选项与同组小题完全一致。</li>
+          <li>B1 共用选项题整组不拆、同页展示，A–E 选项顺序固定，全部小题作答后按空格或左滑进入下一组。</li>
           <li>想模拟正式考试，请到「模考」做 200 题整卷（120 分钟）。</li>
         </ul>
       </aside>
     </div>`;
 }
+function b1GroupAt(idx){
+  const item = quiz.queue[idx]; if(!item) return null;
+  const q = QUESTION_BY_ID.get(item.id);
+  if(!q || q.type !== 'B1' || !q.groupId) return null;
+  const gid = q.groupId;
+  const gidAt = i => { const it = quiz.queue[i]; const x = it && QUESTION_BY_ID.get(it.id); return x && x.type === 'B1' ? x.groupId : ''; };
+  let start = idx, end = idx;
+  while(start > 0 && gidAt(start - 1) === gid) start -= 1;
+  while(end + 1 < quiz.queue.length && gidAt(end + 1) === gid) end += 1;
+  const members = [];
+  for(let i = start; i <= end; i++){
+    const it = quiz.queue[i], mq = QUESTION_BY_ID.get(it.id);
+    if(mq) members.push({ item:it, idx:i, q:mq });
+  }
+  return { gid, title:q.groupTitle || '', start, end, members };
+}
+function b1StateFor(group){
+  if(!quiz.group || quiz.group.gid !== group.gid || quiz.group.start !== group.start){
+    const states = {};
+    for(const m of group.members) states[m.q.id] = { answered:false, chosen:-1, revealMode:'', revealUndo:null };
+    quiz.group = { gid:group.gid, start:group.start, states };
+  }
+  for(const m of group.members){
+    if(!quiz.group.states[m.q.id]) quiz.group.states[m.q.id] = { answered:false, chosen:-1, revealMode:'', revealUndo:null };
+  }
+  return quiz.group;
+}
+function syncB1Answered(group, gs){
+  quiz.answered = group.members.every(m => !!(gs.states[m.q.id] && gs.states[m.q.id].answered));
+  return quiz.answered;
+}
+function scrollB1Sub(qid, behavior){
+  const el = document.getElementById('b1-sub-' + qid);
+  if(el && el.scrollIntoView){ try{ el.scrollIntoView({ behavior: behavior === 'auto' ? 'auto' : 'smooth', block:'nearest' }); }catch(_){} }
+}
+function refreshQuizKeepingB1(qid){
+  renderView();
+  scrollB1Sub(qid, 'nearest');
+}
+function renderQuizB1Group(group){
+  const gs = b1StateFor(group);
+  const letters = 'ABCDE';
+  const firstQ = group.members[0].q;
+  const sharedOpts = firstQ.options;
+  const doneCount = group.members.filter(m => gs.states[m.q.id] && gs.states[m.q.id].answered).length;
+  const allDone = syncB1Answered(group, gs);
+  const isLast = group.end + 1 >= quiz.queue.length;
+  const nextLabel = isLast ? '查看本组结果' : '下一组题';
+  const pct = Math.round(((group.start + doneCount) / quiz.queue.length) * 100);
+  const subHTML = group.members.map((m, n) => {
+    const q = m.q, item = m.item, st = gs.states[q.id];
+    const answered = st.answered;
+    const subCorrect = answered && st.chosen >= 0 && item.order[st.chosen] === q.answer;
+    const ansLetter = letters[item.ansPos];
+    const fav = isQFav(q.id);
+    const choices = 'ABCDE'.split('').map((L, i) => {
+      const orig = item.order[i];
+      let cls = '';
+      if(answered){
+        if(orig === q.answer) cls = 'correct';
+        else if(i === st.chosen) cls = 'wrong';
+        else cls = 'dim';
+      }
+      const mark = answered && orig === q.answer ? `<span class="opt-mark">✓</span>` : (answered && i === st.chosen ? `<span class="opt-mark wrong">✕</span>` : '');
+      return `<button type="button" class="b1-choice ${cls}" data-action="b1-option" data-qid="${q.id}" data-i="${i}" ${answered?'disabled':''} aria-label="${L}．${esc(q.options[orig])}" title="${L}．${esc(q.options[orig])}"><span class="letter">${L}</span>${mark}</button>`;
+    }).join('');
+    const revealRow = !answered ? `<div class="q-reveal-row b1-reveal-row">
+        <span class="q-reveal-tip">「查看答案 / 查看知识点」会按答错记入错题本；只想看解析请点「只看解析」。</span>
+        <div class="q-reveal-btns">
+          <button type="button" class="btn small ghost" data-action="b1-reveal-neutral" data-qid="${q.id}">${icon('eye',14)} 只看解析（不计分）</button>
+          <button type="button" class="btn small ghost" data-action="b1-reveal-answer" data-qid="${q.id}">${icon('eye',14)} 查看答案</button>
+          <button type="button" class="btn small ghost" data-action="b1-reveal-point" data-qid="${q.id}">${icon('book',14)} 查看知识点</button>
+        </div>
+      </div>` : '';
+    const wrongTitle = st.revealMode === 'answer' ? '已查看答案，本题按错误计入错题本'
+      : st.revealMode === 'point' ? '已查看知识点，本题按错误计入错题本'
+      : '回答错误，已收入错题本';
+    const feedbackClass = st.revealMode === 'neutral' ? 'neutral' : (subCorrect ? 'ok' : 'bad');
+    const feedbackTitle = st.revealMode === 'neutral' ? icon('eye',16) + ' 只看解析，本题不计分'
+      : (subCorrect ? icon('checkCircle',16) + ' 回答正确' : icon('x',16) + ' ' + wrongTitle);
+    const undoRow = answered && (st.revealMode === 'answer' || st.revealMode === 'point') && st.revealUndo ? `<div class="q-undo-row"><span>误点了？可撤销这次判错，改为只看解析、不计分。</span><button type="button" class="btn small ghost" data-action="b1-undo-reveal" data-qid="${q.id}">撤销判错（不计分）</button></div>` : '';
+    const feedback = answered ? `<div class="feedback b1-fb ${feedbackClass}" aria-live="polite">
+        <div class="fb-title">${feedbackTitle}</div>
+        <div class="fb-answer">正确答案：<b>${ansLetter}．${esc(q.options[q.answer])}</b></div>
+        <div class="fb-exp"><b>解析：</b>${esc(q.explanation)}</div>
+        <div class="fb-src">来源：${esc(q.source)}</div>
+        <div class="fb-point">
+          <span>关联考点：<b>${esc(POINT_BY_ID.get(q.pointId)?.title || '')}</b></span>
+          <span class="b1-fb-tools">
+            <button type="button" class="btn small ghost" data-action="quiz-view-point" data-id="${q.pointId}">查看考点</button>
+            <button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',13)} 纠错</button>
+            <button type="button" class="btn small ghost" data-action="open-comments" data-id="${q.id}">${icon('message',13)} 评论</button>
+          </span>
+        </div>
+        ${undoRow}
+      </div>` : '';
+    return `<section class="b1-sub" id="b1-sub-${q.id}" data-qid="${q.id}" aria-labelledby="b1-stem-${q.id}">
+      <div class="b1-sub-head">
+        <span class="b1-sub-no">第 ${n + 1} 小题</span>
+        <span class="badge type-B1">B1</span>
+        <span class="pc-chapter">${esc(q.chapter)}</span>
+        <button type="button" class="icon-btn star-btn ${fav?'on':''}" data-action="quiz-toggle-fav" data-id="${q.id}" title="${fav?'取消收藏本题':'收藏本题'}" aria-label="${fav?'取消收藏本题':'收藏本题'}" aria-pressed="${fav?'true':'false'}">${icon('star',17)}</button>
+      </div>
+      <h2 class="b1-sub-stem" id="b1-stem-${q.id}">${esc(q.stem)}</h2>
+      <div class="b1-sub-choices" role="group" aria-label="第 ${n + 1} 小题选项">${choices}</div>
+      ${revealRow}
+      ${feedback}
+    </section>`;
+  }).join('');
+  const hint = isLast ? '查看结果' : '进入下一组';
+  return `<div class="quiz-shell b1-group-shell">
+    <div class="quiz-top">
+      <button type="button" class="btn small ghost" data-action="quiz-end">${icon('arrowLeft',15)} 结束本次</button>
+      <div class="quiz-progress-wrap">
+        <div class="quiz-progress-text"><span>第 <b>${group.start + 1}–${group.end + 1}</b> / ${quiz.queue.length} 题 <span class="b1-page-pill">B1 同页 ${group.members.length} 小题</span></span><span>已计分 ${quiz.answeredCount} 题 · 正确 ${quiz.correctCount} 题</span></div>
+        <div class="progress"><span style="width:${pct}%"></span></div>
+      </div>
+      <span class="quiz-top-spacer" aria-hidden="true"></span>
+    </div>
+    <div class="q-card b1-group-card${quiz.animateNext ? ' q-enter' : ''}">
+      <div class="mock-q-banner b1-group-banner"><b>B1 共用选项配伍题 · 同页作答</b><span>${esc(firstQ.groupTitle || group.title || '')} · 本页 ${group.members.length} 道小题共用下列 A–E 选项，选项顺序固定、不逐题打乱。全部小题作答后按空格或左滑进入下一组。</span></div>
+      <div class="b1-shared-box" role="group" aria-label="本组共用选项 A 到 E">
+        <div class="b1-shared-head"><b>共用选项 A–E</b><span>同组各小题共用，顺序固定</span></div>
+        <ol class="b1-shared-list">${sharedOpts.map((o, i) => `<li><span class="letter">${letters[i]}</span><span>${esc(o)}</span></li>`).join('')}</ol>
+      </div>
+      ${subHTML}
+      ${allDone
+        ? `<div class="q-actions b1-group-actions"><span class="q-next-hint"><span class="hint-desktop">按 <kbd>空格键</kbd> ${hint}</span><span class="hint-mobile">左滑屏幕${hint}</span></span><button type="button" class="btn primary" data-action="quiz-next">${nextLabel} ${icon('arrowRight',16)}</button></div>`
+        : `<div class="b1-group-wait">本页 B1 共 ${group.members.length} 小题，已完成 ${doneCount} 小题；全部作答后可按空格或左滑进入下一${isLast ? '步查看结果' : '组'}。</div>`}
+    </div>
+  </div>`;
+}
 function renderQuizSession(){
+  const b1Group = b1GroupAt(quiz.idx);
+  if(b1Group) return renderQuizB1Group(b1Group);
   const item = quiz.queue[quiz.idx];
   const q = QUESTION_BY_ID.get(item.id);
   const letters = 'ABCDE';
@@ -3070,14 +3297,81 @@ function undoRevealPenalty(){
   commit(); renderView();
   toast('已撤销判错：本题改为只看解析，不计分', 'success');
 }
+function answerB1Sub(qid, i){
+  if(!quiz.active) return;
+  const group = b1GroupAt(quiz.idx); if(!group) return;
+  const gs = b1StateFor(group);
+  const m = group.members.find(x => x.q.id === qid); if(!m) return;
+  const st = gs.states[qid]; if(!st || st.answered) return;
+  if(i < 0 || i > 4) return;
+  const q = m.q, item = m.item;
+  const correct = item.order[i] === q.answer;
+  const hadWrong = isWrongQ(q.id);
+  st.answered = true; st.chosen = i; st.revealMode = ''; st.revealUndo = null;
+  quiz.answeredCount += 1;
+  if(correct) quiz.correctCount += 1; else quiz.wrongIds.push(q.id);
+  syncB1Answered(group, gs);
+  answerQuestion(q.id, correct);
+  if(correct && hadWrong) toast('答对了，已自动移出错题本', 'success');
+  refreshQuizKeepingB1(qid);
+}
+function revealB1Sub(qid, mode){
+  if(!quiz.active) return;
+  const group = b1GroupAt(quiz.idx); if(!group) return;
+  const gs = b1StateFor(group);
+  const m = group.members.find(x => x.q.id === qid); if(!m) return;
+  const st = gs.states[qid]; if(!st || st.answered) return;
+  const q = m.q;
+  st.answered = true; st.chosen = -1; st.revealMode = mode === 'neutral' ? 'neutral' : (mode === 'point' ? 'point' : 'answer'); st.revealUndo = null;
+  if(mode === 'neutral'){
+    syncB1Answered(group, gs);
+    refreshQuizKeepingB1(qid);
+    return;
+  }
+  st.revealUndo = snapshotRevealState(q.id);
+  quiz.answeredCount += 1;
+  quiz.wrongIds.push(q.id);
+  syncB1Answered(group, gs);
+  answerQuestion(q.id, false);
+  if(mode === 'point' && POINT_BY_ID.has(q.pointId)){
+    openPointModal(q.pointId);
+    dialogReturnFocus = null;
+    dialogReturnSelector = '';
+  } else {
+    refreshQuizKeepingB1(qid);
+  }
+}
+function undoB1Reveal(qid){
+  if(!quiz.active) return;
+  const group = b1GroupAt(quiz.idx); if(!group) return;
+  const gs = b1StateFor(group);
+  const st = gs.states[qid]; if(!st || !st.revealUndo) return;
+  const u = st.revealUndo;
+  if(u.rec == null) delete state.questions[qid]; else state.questions[qid] = u.rec;
+  if(u.day == null){
+    if(state.logs[u.dev]) delete state.logs[u.dev][u.date];
+    if(!u.hadDev) delete state.logs[u.dev];
+  } else {
+    if(!state.logs[u.dev]) state.logs[u.dev] = {};
+    state.logs[u.dev][u.date] = u.day;
+  }
+  quiz.answeredCount = Math.max(0, quiz.answeredCount - 1);
+  quiz.wrongIds = quiz.wrongIds.filter(x => x !== qid);
+  st.revealMode = 'neutral'; st.revealUndo = null;
+  syncB1Answered(group, gs);
+  commit(); refreshQuizKeepingB1(qid);
+  toast('已撤销判错：本题改为只看解析，不计分', 'success');
+}
 function nextQuestion(){
   if(!quiz.active || !quiz.answered) return;
-  if(quiz.idx + 1 >= quiz.queue.length){
-    quiz.finished = true; quiz.active = false; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = ''; quiz.revealUndo = null;
+  const group = b1GroupAt(quiz.idx);
+  const nextIdx = group ? group.end + 1 : quiz.idx + 1;
+  if(nextIdx >= quiz.queue.length){
+    quiz.finished = true; quiz.active = false; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = ''; quiz.revealUndo = null; quiz.group = null;
     render(); window.scrollTo({ top:0, behavior:'smooth' });
     return;
   }
-  quiz.idx += 1; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = ''; quiz.revealUndo = null; quiz.animateNext = true;
+  quiz.idx = nextIdx; quiz.answered = false; quiz.chosen = -1; quiz.revealMode = ''; quiz.revealUndo = null; quiz.group = null; quiz.animateNext = true;
   renderView(); window.scrollTo({ top:0, behavior:'smooth' });
 }
 function endQuiz(){
@@ -3088,7 +3382,6 @@ function endQuiz(){
 }
 function canAdvanceQuiz(){
   return ui.view === 'quiz' && quiz.active && quiz.answered && !ui.modal && !recite.active
-    && !!document.querySelector('.q-card .feedback')
     && !!document.querySelector('.q-card [data-action="quiz-next"]');
 }
 
@@ -3135,6 +3428,11 @@ function handleAction(act, el, ev){
     case 'quiz-size': ui.quizSetup.size = el.dataset.size === 'all' ? 'all' : Number(el.dataset.size || 20); renderView(); break;
     case 'quiz-start': startQuiz(ui.quizSetup); break;
     case 'quiz-option': answerCurrent(Number(el.dataset.i)); break;
+    case 'b1-option': answerB1Sub(el.dataset.qid || '', Number(el.dataset.i)); break;
+    case 'b1-reveal-neutral': revealB1Sub(el.dataset.qid || '', 'neutral'); break;
+    case 'b1-reveal-answer': revealB1Sub(el.dataset.qid || '', 'answer'); break;
+    case 'b1-reveal-point': revealB1Sub(el.dataset.qid || '', 'point'); break;
+    case 'b1-undo-reveal': undoB1Reveal(el.dataset.qid || ''); break;
     case 'quiz-reveal-neutral': revealNeutral(); break;
     case 'quiz-reveal-answer': revealCurrent('answer'); break;
     case 'quiz-reveal-point': revealCurrent('point'); break;

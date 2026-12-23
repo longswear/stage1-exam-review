@@ -2,7 +2,7 @@
   "version": "6.0.0",
   "chapterKeyStrategy": "每科按教材章节表生成稳定 chapterKey，展示统一使用规范章节名",
   "points": 550,
-  "questions": 1299,
+  "questions": 1356,
   "crossChapterQuestions": [
     "anat-q25",
     "anat-q32",
@@ -60,7 +60,7 @@
     "phys-q29",
     "phys-q79"
   ],
-  "b1Groups": 20,
-  "b1Questions": 52,
+  "b1Groups": 39,
+  "b1Questions": 109,
   "sourceValidation": "全部考点、A1/A2 与 B1 题目均通过版次/章节/页码区间校验"
 }
