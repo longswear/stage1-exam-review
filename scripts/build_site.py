@@ -396,6 +396,7 @@ def parse_subject(path, key, name, textbook):
 def main():
     subjects = []
     all_p, all_q = [], []
+    b1_options, b1_group_sizes = {}, {}
     for filename, key, name, textbook in SUBJECTS:
         path = DATA / filename
         if not path.exists():
@@ -419,11 +420,26 @@ def main():
         if a1_count < bp["a1"] or a2_count < bp["a2"] or b1_count < bp["b1"]:
             raise ValueError(f"{name} 题量不足以支持整卷模考蓝图：A1 {a1_count}/{bp['a1']}，A2 {a2_count}/{bp['a2']}，B1 {b1_count}/{bp['b1']}")
         group_sizes = [len(g["questionIds"]) for g in subj["b1Groups"]]
-        reachable = {0}
-        for n in group_sizes:
-            reachable |= {x + n for x in list(reachable)}
-        if bp["b1"] not in reachable:
-            raise ValueError(f"{name} B1 共用选项组题量组合无法凑成蓝图 {bp['b1']} 题（现有组大小 {group_sizes}）")
+        # B1 软配额：以完整共用选项组抽取，单科 B1 可在基准配额 ±4 题内浮动，同科 A1 反向补差（基准 A1 还有 ±2 抖动）
+        SOFT_LIMIT = 4
+        feasible = []
+        covered = set()
+        for mask in range(1, 1 << len(group_sizes)):
+            b1_sum = sum(group_sizes[i] for i in range(len(group_sizes)) if mask >> i & 1)
+            d = b1_sum - bp["b1"]
+            if abs(d) > SOFT_LIMIT:
+                continue
+            if bp["a1"] - d - 2 < 0 or bp["a1"] - d + 2 > a1_count:
+                continue
+            feasible.append((mask, d))
+            for i in range(len(group_sizes)):
+                if mask >> i & 1:
+                    covered.add(i)
+        if not feasible or len(covered) != len(group_sizes):
+            lost = [subj["b1Groups"][i]["id"] for i in range(len(group_sizes)) if i not in covered]
+            raise ValueError(f"{name} 有 B1 共用选项组在软配额（±{SOFT_LIMIT} 题）下永远抽不到：{', '.join(lost) or '无可用组合'}（现有组大小 {group_sizes}）")
+        b1_options[key] = feasible
+        b1_group_sizes[key] = group_sizes
         for p in subj["points"]:
             if not re.match(r"^人卫版《.+》第(?:10|8)版·.+·p\d+$", p["source"]):
                 raise ValueError(f"考点 {p['id']} 来源未标注教材版次/章节/印刷页：{p['source']}")
@@ -439,6 +455,34 @@ def main():
         subjects.append(subj)
         all_p.extend(subj["points"])
         all_q.extend(subj["questions"])
+
+    # B1 软配额全局配平校验：每个组合都要能与其他学科的差值抵消，保证全卷 A1 150 / A2 20 / B1 30、总题数 200 不变
+    def other_delta_sums(exclude_key):
+        reach = {0}
+        for k2, opts in b1_options.items():
+            if k2 == exclude_key:
+                continue
+            ds = {d for _, d in opts}
+            reach = {x + d for x in reach for d in ds}
+        return reach
+
+    total_delta = {0}
+    for opts in b1_options.values():
+        ds = {d for _, d in opts}
+        total_delta = {x + d for x in total_delta for d in ds}
+    if 0 not in total_delta:
+        raise ValueError("B1 软配额无法在全卷范围内配平（ΣB1 偏差无法回到 0）")
+    for key, opts in b1_options.items():
+        other = other_delta_sums(key)
+        n_groups = len(b1_group_sizes[key])
+        covered = set()
+        for mask, d in opts:
+            if -d in other:
+                for i in range(n_groups):
+                    if mask >> i & 1:
+                        covered.add(i)
+        if len(covered) != n_groups:
+            raise ValueError(f"{key} 有 B1 组无法出现在全卷配平的抽组方案中（现有组大小 {b1_group_sizes[key]}）")
 
     # 题干全局去重（忽略标点与空白）
     seen_stems = {}
@@ -500,8 +544,9 @@ def main():
                 "total": 200, "a1": 150, "a2": 20, "b1": 30,
                 "durationMin": 120, "pointsPerQuestion": 0.5, "totalScore": 100,
                 "subjectJitter": 2,
+                "b1SoftLimit": 4,
                 "subjects": EXAM_BLUEPRINT,
-                "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；每次组卷各科 A1 可在基准配额上 ±2 题小幅浮动，全卷 A1 总数仍为 150。A2 20 题、B1 30 题的分科数量固定。",
+                "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；每次组卷各科 A1 可在基准配额上 ±2 题小幅浮动。B1 以完整共用选项组抽取，单科 B1 可在基准配额 ±4 题内浮动，同科 A1 反向补差保持学科总题量不变；全卷 8 科联合配平，A1 150 题、A2 20 题、B1 30 题与总题数 200 题不变。",
             },
             "scopeNote": "考纲范围：药理抗菌药物章节（第三十九至四十八章）不考并已删除；病理生理学已补充第十七章肝功能不全、第十八章肾功能不全，第十九至二十章（脑功能不全及多器官功能障碍）不考；不补充局部解剖学内容。",
             "textbookEditions": [
