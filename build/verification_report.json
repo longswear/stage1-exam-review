@@ -16,16 +16,16 @@
     "模考蓝图 200 题 = A1 150 + A2 20 + B1 30 可行"
   ],
   "points": 567,
-  "questions": 1873,
-  "a1": 1545,
+  "questions": 1870,
+  "a1": 1542,
   "a2": 211,
   "b1": 117,
   "b1Groups": 41,
   "a2Share": 11.3,
   "mnemonics": 288,
-  "optionCueUniqueLong": 484,
+  "optionCueUniqueLong": 483,
   "optionCueGap6": 0,
-  "sourcePages": 2440,
+  "sourcePages": 2437,
   "examBlueprint": {
     "total": 200,
     "a1": 150,
@@ -40,7 +40,7 @@
     "chapterLabelMismatch": 0,
     "pointChapterMismatch": 0,
     "questionChapterMismatch": 0,
-    "crossChapterQuestions": 55,
+    "crossChapterQuestions": 54,
     "auditReport": "build/metadata_audit.json"
   }
 }
