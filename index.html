@@ -568,6 +568,11 @@ a{color:inherit}
 .mock-review-item .mri-line{margin-top:5px;font-size:12.5px;color:var(--muted)}
 .mock-review-item .mri-line b{color:var(--ink-2)}
 .mock-review-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.mock-ai-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:16px;padding:14px 16px;border-radius:15px;background:#f1f8f4;border:1px solid #c5ddd0;text-align:left}
+.mock-ai-card b{display:block;font-size:14px;color:var(--brand);margin-bottom:3px}
+.mock-ai-card span{display:block;font-size:12.5px;color:var(--muted);line-height:1.5}
+.mock-ai-bar{margin-bottom:11px}
+.mock-ai-bar .btn{width:auto}
 /* ---------- AI 解答对话框 ---------- */
 @keyframes spin{to{transform:rotate(360deg)}}
 .ai-go{color:var(--brand);border-color:#b9d8c6;background:#f3faf6}
@@ -1161,6 +1166,11 @@ const AI_CHAT_MAX_ASK = 200;
 const AI_CHAT_HISTORY_LIMIT = 8;   // 发给云函数的历史消息上限（最近 4 轮问答）
 const AI_CHATS = new Map();        // key: qid|chosen → { qid, chosen, messages:[], loading, error, lastAttempt, seq }
 const AI_QUICK_ASKS = ['每个错误选项为什么错？', '用更通俗的话讲一遍', '给我一句记忆口诀'];
+/* AI 模考整卷评价：只传成绩摘要与错题考点，由云函数 ai.evaluateMock 代理；首次结果可缓存，可继续追问。 */
+const AI_MOCK_MAX_ASK = 160;
+const AI_MOCK_HISTORY_LIMIT = 6;
+const AI_MOCK = new Map();         // key: paperId → { key, messages:[], loading, error, lastAttempt, seq }
+const AI_MOCK_QUICK_ASKS = ['最弱的是哪科？', '下一步怎么复习？', '错题考点怎么补？'];
 let recite = { active:false, ids:[], idx:0, revealed:false, title:'考点背诵', stats:{1:0,2:0,3:0,4:0} };
 const syncRuntime = { syncing:false, pushTimer:null, lastAttemptAt:0 };
 const SYNC_PUSH_DEBOUNCE_MS = 6000;
@@ -3536,7 +3546,7 @@ function renderMockResult(){
       <div class="mri-line">你的答案：<b>${esc(yourText)}</b>　正确答案：<b>${letters[it.order.indexOf(q.answer)]}．${esc(q.options[q.answer])}</b></div>
       <div class="mri-line">解析：${esc(q.explanation)}</div>
       <div class="mri-line">来源：${esc(q.source)}</div>
-      <div class="mock-review-actions"><button type="button" class="btn small ghost" data-action="open-comments" data-id="${q.id}">${icon('message',14)} 评论</button><button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button></div>
+      <div class="mock-review-actions"><button type="button" class="btn small ghost ai-go" data-action="ai-open" data-id="${q.id}" data-chosen="${answered ? ch : -1}">${icon('star',14)} AI 解答</button><button type="button" class="btn small ghost" data-action="open-comments" data-id="${q.id}">${icon('message',14)} 评论</button><button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button></div>
     </div>`);
   });
   const subjRows = SUBJECTS.map(s => {
@@ -3567,6 +3577,10 @@ function renderMockResult(){
         </table>
       </div>
       <p class="stats-note" style="text-align:left">题型答对：${typeLine}。未作答题按 0 分计，不写入刷题「已答次数」；已作答题的成绩已计入刷题统计和错题本。</p>
+      <div class="mock-ai-card">
+        <div><b>${icon('star',15)} AI 整卷评价</b><span>按成绩和错题考点快速给 3 条建议，不满意可继续追问</span></div>
+        <button type="button" class="btn small primary" data-action="ai-mock-open">${icon('star',14)} AI 整卷评价</button>
+      </div>
       <details class="mock-review" ${wrongItems.length ? '' : 'open'}>
         <summary>错题与未答题速览（${wrongItems.length} 题）</summary>
         ${wrongItems.length ? `<div class="mock-review-list">${wrongItems.join('')}</div>` : `<p style="color:var(--ok);font-weight:600;margin-top:10px">全部答对，很稳。</p>`}
@@ -3687,7 +3701,7 @@ function aiSend(sess, askRaw){
   }
   const ask = String(askRaw || '').trim().slice(0, AI_CHAT_MAX_ASK);
   if(!ask){ toast('先输入你想问的问题', 'warn'); const ta = document.getElementById('aiChatInput'); if(ta) ta.focus(); return; }
-  const baseCount = sess.messages.length;
+  const baseCount = sess.messages.length - 1;
   sess.messages.push({ role:'user', content:ask });
   aiRequest(sess, ask, baseCount);
 }
@@ -3742,6 +3756,147 @@ function aiClickQuick(ask){
   if(!sess || sess.loading) return;
   aiSend(sess, ask);
 }
+/* ---------- AI 模考整卷评价对话框 ---------- */
+function mockAiSummary(){
+  if(!mock.paper || !mock.finished) return null;
+  const p = mock.paper;
+  const out = mockOutcome();
+  const bySubject = SUBJECTS.map(s => {
+    const b = out.bySubject[s.key] || { total:0, answered:0, correct:0 };
+    return { name:s.name, total:b.total, correct:b.correct };
+  }).filter(x => x.total > 0);
+  const pointCounts = new Map();
+  p.items.forEach((it, i) => {
+    const q = QUESTION_BY_ID.get(it.id); if(!q) return;
+    const ch = mock.answers[i];
+    const answered = ch !== undefined && ch !== null && Number.isInteger(ch) && ch >= 0 && ch < it.order.length;
+    if(!answered || it.order[ch] === q.answer) return;
+    const pt = POINT_BY_ID.get(q.pointId);
+    const name = `${q.subject} · ${pt ? pt.title : (q.chapter || '未分类考点')}`;
+    pointCounts.set(name, (pointCounts.get(name) || 0) + 1);
+  });
+  const wrongPoints = [...pointCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name, count]) => ({ name, count }));
+  const usedMs = (mock.finishedAt || Date.now()) - (mock.startedAt || 0);
+  return {
+    score: out.score, totalScore: p.totalScore || 100, total: out.total, answered: out.answered,
+    correct: out.correct, wrong: out.wrong, unanswered: out.unanswered, accuracy: out.accuracy,
+    usedMin: Math.max(1, Math.round(usedMs / 60000)), bySubject, wrongPoints
+  };
+}
+function getAiMock(){
+  const p = mock.paper;
+  const key = String((p && (p.id || p.createdAt)) || 'current');
+  let s = AI_MOCK.get(key);
+  if(!s){ s = { key, messages:[], loading:false, error:'', lastAttempt:null, seq:0 }; AI_MOCK.set(key, s); }
+  return s;
+}
+function openMockAi(){
+  if(!isLoggedIn()){ toast('请先登录后再使用 AI 整卷评价', 'warn'); return; }
+  if(!mock.paper || !mock.finished){ toast('交卷后才能生成整卷评价', 'warn'); return; }
+  if(!ui.modal){ dialogReturnFocus = document.activeElement; dialogReturnSelector = focusDescriptor(dialogReturnFocus); }
+  const sess = getAiMock();
+  ui.modal = { type:'ai-mock', id:sess.key };
+  render();
+  if(!sess.loading && sess.messages.length === 0 && !sess.error) mockAiRequest(sess, '', 0);
+}
+function mockAiSend(sess, askRaw){
+  if(!sess || sess.loading) return;
+  if(sess.messages.length === 0){ mockAiRequest(sess, '', 0); return; }
+  if(sess.error && sess.lastAttempt && sess.lastAttempt.ask){
+    const last = sess.messages[sess.messages.length - 1];
+    if(last && last.role === 'user') sess.messages.pop();
+  }
+  const ask = String(askRaw || '').trim().slice(0, AI_MOCK_MAX_ASK);
+  if(!ask){ toast('先输入你想追问的内容', 'warn'); const ta = document.getElementById('aiChatInput'); if(ta) ta.focus(); return; }
+  const baseCount = sess.messages.length;
+  sess.messages.push({ role:'user', content:ask });
+  mockAiRequest(sess, ask, baseCount);
+}
+function mockAiRetry(sess){
+  if(!sess || sess.loading) return;
+  if(sess.messages.length === 0){ mockAiRequest(sess, '', 0); return; }
+  if(sess.error && sess.lastAttempt && sess.lastAttempt.ask) mockAiRequest(sess, sess.lastAttempt.ask, sess.lastAttempt.baseCount);
+}
+function mockAiRequest(sess, ask, baseCount){
+  const summary = mockAiSummary();
+  if(!summary){ sess.error = '当前没有可评价的模考成绩'; renderModal(); return; }
+  sess.lastAttempt = { ask, baseCount };
+  sess.loading = true; sess.error = '';
+  sess.seq = (sess.seq || 0) + 1;
+  const seq = sess.seq;
+  renderModal();
+  const history = (baseCount > 0 ? sess.messages.slice(0, baseCount) : [])
+    .filter(m => (m.role === 'user' || m.role === 'assistant') && m.content)
+    .slice(-AI_MOCK_HISTORY_LIMIT)
+    .map(m => ({ role:m.role, content:m.content }));
+  const token = isAdminSession() ? adminTokenCache : cfg.sync.token;
+  cloudApi('ai.evaluateMock', { token, summary, history, ask }, { timeoutMs:12000 })
+    .then(res => {
+      if(sess.seq !== seq) return;
+      const text = String((res && res.content) || '').trim();
+      if(!text) throw new Error('AI 没有返回有效内容，请稍后重试');
+      sess.loading = false; sess.error = ''; sess.lastAttempt = null;
+      sess.messages.push({ role:'assistant', content:text });
+      if(ui.modal && ui.modal.type === 'ai-mock' && ui.modal.id === sess.key){ renderModal(); scrollAiToBottom(); }
+    })
+    .catch(err => {
+      if(sess.seq !== seq) return;
+      let msg = (err && err.message) || 'AI 整卷评价失败，请稍后重试';
+      if(err && (err.name === 'AbortError' || /超时/.test(msg))) msg = 'AI 整卷评价超时，可直接重试；也可以先看分科成绩定位薄弱学科';
+      sess.loading = false; sess.error = msg;
+      if(ui.modal && ui.modal.type === 'ai-mock' && ui.modal.id === sess.key){ renderModal(); scrollAiToBottom(); }
+    });
+}
+function mockAiSubmitFromInput(){
+  if(!ui.modal || ui.modal.type !== 'ai-mock') return;
+  const sess = getAiMock();
+  if(!sess || sess.loading) return;
+  const ta = document.getElementById('aiChatInput');
+  const ask = ta ? ta.value.trim() : '';
+  if(sess.messages.length === 0){ mockAiSend(sess, ''); return; }
+  if(!ask){ toast('先输入你想追问的内容', 'warn'); if(ta) ta.focus(); return; }
+  mockAiSend(sess, ask);
+}
+function mockAiClickQuick(ask){
+  if(!ui.modal || ui.modal.type !== 'ai-mock') return;
+  const sess = getAiMock();
+  if(!sess || sess.loading || !sess.messages.length) return;
+  mockAiSend(sess, ask);
+}
+function mockAiModalHTML(){
+  if(!mock.paper) return '';
+  const sess = getAiMock();
+  const summary = mockAiSummary();
+  if(!summary) return '';
+  const msgs = sess.messages.map(m => m.role === 'assistant'
+    ? `<div class="ai-msg assistant"><span class="ai-msg-tag">${icon('star',12)} AI 评价</span>${renderAiMarkdown(m.content)}</div>`
+    : `<div class="ai-msg user">${esc(m.content)}</div>`).join('');
+  const loading = sess.loading ? `<div class="ai-msg pending"><span class="ai-spinner" aria-hidden="true"></span>${sess.messages.length ? '正在整理追问回答…' : 'AI 正在快速分析整卷…'}</div>` : '';
+  const err = sess.error ? `<div class="ai-msg err" role="alert"><span>${esc(sess.error)}</span><button type="button" class="btn small ghost" data-action="mock-ai-retry">重试</button></div>` : '';
+  const chips = (!sess.loading && sess.messages.length) ? `<div class="ai-chat-chips">${AI_MOCK_QUICK_ASKS.map(t => `<button type="button" class="ai-chip" data-action="mock-ai-quick" data-ask="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : '';
+  const placeholder = sess.messages.length ? '对评价不满意？继续追问…（Enter 发送，Shift+Enter 换行）' : '先等 AI 给出整卷评价，然后可以在这里继续追问…';
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-panel ai-chat-panel" role="dialog" aria-modal="true" aria-labelledby="aiMockTitle" tabindex="-1">
+      <div class="modal-head">
+        <span class="badge subj">模考整卷</span>
+        <span class="pc-chapter">共 ${summary.total} 题 · 作答 ${summary.answered} 题</span>
+        <button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x',20)}</button>
+      </div>
+      <div class="ai-chat-body">
+        <h2 class="ai-chat-title" id="aiMockTitle">${icon('star',18)} AI 整卷评价 <small>只传成绩摘要 · 可继续追问</small></h2>
+        <div class="ai-chat-q"><b>本次成绩：</b>${formatScore(summary.score)} / ${summary.totalScore} 分 · 正确率 ${summary.accuracy}% · 用时约 ${summary.usedMin} 分钟</div>
+        <div class="ai-chat-msgs" id="aiChatMsgs" aria-live="polite">${msgs}${loading}${err}</div>
+        ${chips}
+        <div class="ai-chat-form">
+          <label class="sr-only" for="aiChatInput">继续追问模考评价</label>
+          <textarea id="aiChatInput" class="ai-chat-input" rows="1" maxlength="${AI_MOCK_MAX_ASK}" placeholder="${placeholder}" ${sess.loading || !sess.messages.length ? 'disabled' : ''}></textarea>
+          <button type="button" class="btn small primary ai-chat-send" data-action="mock-ai-send" ${sess.loading || !sess.messages.length ? 'disabled' : ''}>${sess.loading ? '思考中…' : '发送'}</button>
+        </div>
+        <div class="ai-chat-foot">AI 评价根据本次成绩与错题考点生成，仅供复习参考，不预测考试分数；请以教材和老师讲解为准。</div>
+      </div>
+    </div>
+  </div>`;
+}
 function renderMockReview(){
   const rows = mockReviewRows();
   const counts = {
@@ -3785,6 +3940,7 @@ function renderMockReview(){
         <span class="pc-chapter">${esc(q.chapter)}</span>
         <span class="mfc-status ${status}">${statusLabel[status]}</span>
         <div class="review-actions">
+          ${status !== 'correct' ? `<button type="button" class="btn small ghost ai-go" data-action="ai-open" data-id="${q.id}" data-chosen="${answered && !correct ? ch : -1}">${icon('star',14)} AI 解答</button>` : ''}
           <button type="button" class="btn small ghost" data-action="open-comments" data-id="${q.id}">${icon('message',14)} 评论</button>
           <button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button>
         </div>
@@ -3817,6 +3973,7 @@ function renderMockReview(){
       <button type="button" class="btn ghost" data-action="mock-review-back">${icon('arrowLeft',16)} 返回成绩单</button>
     </div>
     <div class="mock-full-bar">
+      <div class="mock-ai-bar"><button type="button" class="btn small primary" data-action="ai-mock-open">${icon('star',14)} AI 整卷评价</button></div>
       <div class="chips">
         ${chip('all', '全部', counts.total)}
         ${chip('correct', '答对', counts.correct, 'var(--ok)')}
@@ -4280,6 +4437,8 @@ function renderModal(){
   } else if(ui.modal.type === 'ai'){
     const q = QUESTION_BY_ID.get(ui.modal.id);
     root.innerHTML = q ? aiChatModalHTML(q) : '';
+  } else if(ui.modal.type === 'ai-mock'){
+    root.innerHTML = mockAiModalHTML();
   } else if(ui.modal.type === 'comments'){
     const q = QUESTION_BY_ID.get(ui.modal.id);
     root.innerHTML = q ? commentsModalHTML(q) : '';
@@ -4303,7 +4462,7 @@ function renderModal(){
   else if(activeSel){ const again = root.querySelector(activeSel); if(again){ try{ again.focus({ preventScroll:true }); }catch(_){} } }
   dialogOpenKey = key;
   maybeAutoLoadComments();
-  if(ui.modal && ui.modal.type === 'ai'){
+  if(ui.modal && (ui.modal.type === 'ai' || ui.modal.type === 'ai-mock')){
     scrollAiToBottom();
     const ta = root.querySelector('#aiChatInput');
     if(ta && !ta.disabled && (key !== prevKey || !root.contains(document.activeElement))){ try{ ta.focus({ preventScroll:true }); }catch(_){} }
@@ -4711,6 +4870,10 @@ function handleAction(act, el, ev){
     case 'ai-send': aiSubmitFromInput(); break;
     case 'ai-retry': { if(ui.modal && ui.modal.type === 'ai') aiRetry(getAiChat(ui.modal.id, ui.modal.chosen)); break; }
     case 'ai-quick': aiClickQuick(el.dataset.ask || ''); break;
+    case 'ai-mock-open': openMockAi(); break;
+    case 'mock-ai-send': mockAiSubmitFromInput(); break;
+    case 'mock-ai-retry': if(ui.modal && ui.modal.type === 'ai-mock') mockAiRetry(getAiMock()); break;
+    case 'mock-ai-quick': mockAiClickQuick(el.dataset.ask || ''); break;
 
     case 'open-comments': openCommentsModal(id); break;
     case 'open-correction': openCorrectionModal(id); break;
@@ -4891,8 +5054,12 @@ document.addEventListener('keydown', e => {
     }
     return;
   }
-  if(ui.modal && ui.modal.type === 'ai' && e.target && e.target.id === 'aiChatInput'){
-    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); aiSubmitFromInput(); return; }
+  if(ui.modal && (ui.modal.type === 'ai' || ui.modal.type === 'ai-mock') && e.target && e.target.id === 'aiChatInput'){
+    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){
+      e.preventDefault();
+      if(ui.modal.type === 'ai') aiSubmitFromInput(); else mockAiSubmitFromInput();
+      return;
+    }
   }
   if(recite.active){
     const tag = (e.target && e.target.tagName || '').toLowerCase();
