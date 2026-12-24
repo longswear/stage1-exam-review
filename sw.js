@@ -1,6 +1,6 @@
 /* 一阶段考试复习 Service Worker — 由 scripts/build_site.py 自动生成，请勿手改 */
 const VERSION = '6.6.6.6';
-const BUILD_HASH = 'b2cb8716';
+const BUILD_HASH = '341ac28f';
 const CACHE_PREFIX = 'stage1-review-';
 const CACHE_NAME = CACHE_PREFIX + VERSION + '-' + BUILD_HASH;
 const NAV_REVALIDATE_GAP_MS = 5 * 60 * 1000;
