@@ -111,10 +111,10 @@ a{color:inherit}
 .badge.lv1{background:#e8efe9;color:#4c6b5b}
 .mastery-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:600}
 .mastery-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.mastery-pill.m0{background:#eeeadf;color:#7c877f}
+.mastery-pill.m0{background:#eeeadf;color:#5b655e}
 .mastery-pill.m1{background:#fae8e3;color:#a94a3a}
-.mastery-pill.m2{background:#faefdb;color:#99631d}
-.mastery-pill.m3{background:#e2f0eb;color:#2b7a68}
+.mastery-pill.m2{background:#faefdb;color:#8a591a}
+.mastery-pill.m3{background:#e2f0eb;color:#23695a}
 .mastery-pill.m4{background:#d8ebe5;color:#0f5c53}
 .stack-bar{display:flex;height:8px;border-radius:999px;background:#ece6d9;overflow:hidden;width:100%}
 .stack-bar span{display:block;height:100%;min-width:0}
@@ -207,7 +207,7 @@ a{color:inherit}
 .pc-open:focus-visible{outline:none}
 .pc-front{font-size:13px;color:var(--muted);line-height:1.65;margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pc-foot{display:flex;align-items:center;gap:9px;margin-top:auto;padding-top:12px;font-size:12.5px;color:var(--faint)}
-.pc-more{margin-left:auto;color:var(--brand-2);font-weight:600;white-space:nowrap}
+.pc-more{margin-left:auto;color:var(--brand);font-weight:600;white-space:nowrap}
 .more-row{display:flex;justify-content:center;margin-top:18px}
 
 /* ---------- quiz ---------- */
@@ -946,8 +946,8 @@ const MASTERY = [
 ];
 const RATE_LABELS = { 1:'不会', 2:'模糊', 3:'熟悉', 4:'掌握' };
 const SUBJECT_COLORS = {
-  anatomy:'#b85c3e', physiology:'#2e7f91', biochem:'#7657a3', pathology:'#b34d60',
-  immunology:'#3b7a5d', microbiology:'#9a6c2a', pharmacology:'#3f6aa0', pathophysiology:'#6b7a37'
+  anatomy:'#9a4d35', physiology:'#236272', biochem:'#62458f', pathology:'#963e50',
+  immunology:'#2c644a', microbiology:'#77521d', pharmacology:'#315687', pathophysiology:'#556229'
 };
 const VIEWS = ['dashboard','points','quiz','mock','wrong','favorites','stats','settings'];
 const EXAM_BP = DB.meta?.examBlueprint || null;
@@ -1172,7 +1172,7 @@ const AI_MOCK_HISTORY_LIMIT = 6;
 const AI_MOCK = new Map();         // key: paperId → { key, messages:[], loading, error, lastAttempt, seq }
 const AI_MOCK_QUICK_ASKS = ['最弱的是哪科？', '下一步怎么复习？', '错题考点怎么补？'];
 let recite = { active:false, ids:[], idx:0, revealed:false, title:'考点背诵', stats:{1:0,2:0,3:0,4:0} };
-const syncRuntime = { syncing:false, pushTimer:null, lastAttemptAt:0 };
+const syncRuntime = { syncing:false, pushTimer:null, lastAttemptAt:0, generation:0, controller:null };
 const SYNC_PUSH_DEBOUNCE_MS = 6000;
 const SYNC_INTERVAL_MS = 180000;
 const SYNC_EVENT_MIN_GAP_MS = 45000;
@@ -1306,14 +1306,26 @@ async function cloudApi(action, payload, opts={}){
   const token = opts.token || (payload && payload.token) || '';
   if(opts.bearer && token) headers.Authorization = 'Bearer ' + token;
   const ctl = new AbortController();
+  const external = opts.signal || null;
+  const onExternalAbort = () => { try{ ctl.abort(); }catch(_){} };
+  if(external){
+    if(external.aborted) ctl.abort();
+    else if(typeof external.addEventListener === 'function') external.addEventListener('abort', onExternalAbort, { once:true });
+  }
   const timer = setTimeout(() => ctl.abort(), opts.timeoutMs || 25000);
   let res;
   try{
     res = await fetch(API_BASE, { method:'POST', headers, body:JSON.stringify(Object.assign({ action }, payload || {})), cache:'no-store', signal:ctl.signal });
   }catch(err){
-    if(err && err.name === 'AbortError') throw syncErr('TIMEOUT', '请求超时，请稍后重试');
+    if(err && err.name === 'AbortError'){
+      if(external && external.aborted) throw syncErr('ABORTED', '请求已取消');
+      throw syncErr('TIMEOUT', '请求超时，请稍后重试');
+    }
     throw syncErr('NETWORK', '网络异常，无法连接云端服务，请检查网络后重试');
-  }finally{ clearTimeout(timer); }
+  }finally{
+    clearTimeout(timer);
+    if(external && typeof external.removeEventListener === 'function') external.removeEventListener('abort', onExternalAbort);
+  }
   let data = null;
   try{ data = await res.json(); }catch(_){ data = null; }
   if(!res.ok) throw syncErr('HTTP', `云端服务暂时不可用（HTTP ${res.status}）`);
@@ -1329,6 +1341,55 @@ function clearAdminLocalSession(){
   try{ sessionStorage.removeItem(ADMIN_SESSION_KEY); sessionStorage.removeItem(ADMIN_TOKEN_SESSION_KEY); }catch(_){}
   try{ localStorage.removeItem(ADMIN_SESSION_KEY); }catch(_){}
 }
+function cancelAccountSync(){
+  syncRuntime.generation += 1;
+  const ctl = syncRuntime.controller;
+  syncRuntime.controller = null;
+  if(ctl){ try{ ctl.abort(); }catch(_){} }
+  clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null;
+  syncRuntime.syncing = false;
+}
+const PENDING_LOGOUT_KEY = 'stage1_pending_logout_tokens_v1';
+function pendingLogoutTokens(){
+  try{
+    const arr = JSON.parse(localStorage.getItem(PENDING_LOGOUT_KEY) || '[]');
+    return Array.isArray(arr) ? arr.filter(t => typeof t === 'string' && t.length >= 16).slice(-10) : [];
+  }catch(_){ return []; }
+}
+function savePendingLogoutTokens(list){
+  try{
+    if(list && list.length) localStorage.setItem(PENDING_LOGOUT_KEY, JSON.stringify(list.slice(-10)));
+    else localStorage.removeItem(PENDING_LOGOUT_KEY);
+  }catch(_){}
+}
+function queuePendingLogout(token){
+  if(!token) return;
+  const list = pendingLogoutTokens().filter(t => t !== token);
+  list.push(token);
+  savePendingLogoutTokens(list);
+}
+async function serverLogout(token){
+  if(!token) return { ok:true };
+  if(typeof navigator !== 'undefined' && navigator.onLine === false) return { ok:false };
+  try{
+    await cloudApi('logout', { token }, { timeoutMs:3500 });
+    return { ok:true };
+  }catch(err){
+    if(err && err.code === 'AUTH') return { ok:true };
+    return { ok:false };
+  }
+}
+async function flushPendingLogouts(){
+  const list = pendingLogoutTokens();
+  if(!list.length) return;
+  if(typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  const left = [];
+  for(const token of list){
+    const r = await serverLogout(token);
+    if(!r.ok) left.push(token);
+  }
+  savePendingLogoutTokens(left);
+}
 function clearStoredToken(name){
   const n = normalizeAccountName(name);
   if(!n || n === 'local' || n === ADMIN_ACCOUNT) return;
@@ -1340,10 +1401,9 @@ function clearStoredToken(name){
 }
 function forceLogout(msg, accountName){
   const prev = accountName || activeAccount;
+  cancelAccountSync();
   clearStoredToken(prev);
   clearAdminLocalSession();
-  clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null;
-  syncRuntime.syncing = false;
   activeAccount = 'local';
   try{ localStorage.setItem(ACCOUNT_META_KEY, 'local'); }catch(_){}
   state = loadState('local'); cfg = defaultConfig('local');
@@ -1447,33 +1507,47 @@ async function doSync(reason='auto', options={}){
   if(activeAccount === 'local' || activeAccount === ADMIN_ACCOUNT || !cfg.sync.enabled || !hasSyncCreds(cfg.sync)) return { ok:false, skipped:true };
   if(cfg.sync.expiresAt && cfg.sync.expiresAt <= Date.now()){ forceLogout('登录状态已过期，请重新登录', activeAccount); return { ok:false, error:'登录状态已过期' }; }
   if(!cfg.sync.auto && reason !== 'manual') return { ok:false, skipped:true };
+  const ownerAccount = activeAccount;
+  const ownerCfg = cfg;
+  const ownerToken = cfg.sync.token;
+  const gen = ++syncRuntime.generation;
+  const ctl = new AbortController();
+  syncRuntime.controller = ctl;
+  const isStale = () => syncRuntime.generation !== gen || activeAccount !== ownerAccount || activeAccount === 'local' || activeAccount === ADMIN_ACCOUNT || cfg !== ownerCfg || !cfg.sync.enabled || cfg.sync.token !== ownerToken;
   syncRuntime.syncing = true;
   syncRuntime.lastAttemptAt = Date.now();
   renderSidebar(); renderTopbar(); refreshSettingsSyncUI();
   try{
     const res = await withSyncLock(async () => {
+      if(isStale()) throw syncErr('ABORTED', '请求已取消');
       refreshLocalStateFromStorage();
-      return await cloudApi('sync', { token:cfg.sync.token, device:webDevicePayload(cfg.deviceId), state:normalizeState(state) });
+      if(isStale()) throw syncErr('ABORTED', '请求已取消');
+      return await cloudApi('sync', { token:ownerToken, device:webDevicePayload(ownerCfg.deviceId), state:normalizeState(state) }, { signal:ctl.signal });
     });
-    if(activeAccount === 'local' || activeAccount === ADMIN_ACCOUNT) return { ok:false, skipped:true };
+    if(isStale()) return { ok:false, stale:true };
     const next = normalizeState(res.state);
     const changed = stableStringify(next) !== stableStringify(state);
     if(changed){ state = next; saveStateRaw(); }
     cfg.sync.lastSync = Date.now(); cfg.sync.lastError = '';
-    saveConfig(); syncRuntime.syncing = false;
+    saveConfig();
     renderSidebar(); renderTopbar();
     if(changed) onExternalStateChange(); else refreshSettingsSyncUI();
     if(reason === 'manual') toast('同步完成，云端进度已合并', 'success');
     else if(changed && reason === 'load') toast('已同步云端进度', 'success');
     return { ok:true, changed };
   }catch(err){
-    syncRuntime.syncing = false;
+    if(isStale() || (err && err.code === 'ABORTED')) return { ok:false, stale:true };
     const msg = (err && err.message) || '同步失败';
-    if(err && err.code === 'AUTH'){ forceLogout(msg || '登录状态已失效，请重新登录', activeAccount); return { ok:false, error:msg }; }
+    if(err && err.code === 'AUTH'){ forceLogout(msg || '登录状态已失效，请重新登录', ownerAccount); return { ok:false, error:msg }; }
     cfg.sync.lastError = msg; saveConfig();
     renderSidebar(); renderTopbar(); refreshSettingsSyncUI();
     if(!silent || reason === 'manual') toast(msg, 'error');
     return { ok:false, error:msg };
+  }finally{
+    if(syncRuntime.generation === gen){
+      syncRuntime.syncing = false;
+      if(syncRuntime.controller === ctl) syncRuntime.controller = null;
+    }
   }
 }
 function scheduleSync(){
@@ -1493,7 +1567,7 @@ async function cloudLogin(rawName, rawPass, auto=true){
     state:normalizeState(loadState(name))
   });
   if(!res.token) throw syncErr('ERROR', '登录响应异常，请稍后重试');
-  clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null; syncRuntime.syncing = false;
+  cancelAccountSync();
   if(res.user && res.user.role === 'admin'){
     if(activeAccount !== ADMIN_ACCOUNT && activeAccount !== 'local'){ try{ saveStateRaw(); saveConfig(); }catch(_){} }
     activeAccount = ADMIN_ACCOUNT;
@@ -2092,9 +2166,9 @@ function adminConfirmModalHTML(m){
     </div>
   </div>`;
 }
-function adminLogout(){
+async function adminLogout(){
   const token = adminTokenCache;
-  if(token){ try{ cloudApi('logout', { token }).catch(() => {}); }catch(_){} }
+  cancelAccountSync();
   clearAdminLocalSession();
   activeAccount = 'local';
   try{ localStorage.setItem(ACCOUNT_META_KEY, 'local'); }catch(_){}
@@ -2102,7 +2176,9 @@ function adminLogout(){
   ui.modal = null; resetAdminState();
   authGateError = ''; authGateAccount = ''; authGateContact = false;
   render();
-  toast('已退出登录', 'success');
+  const out = await serverLogout(token);
+  if(out.ok) toast('已退出登录', 'success');
+  else { queuePendingLogout(token); toast('本机已退出；当前网络异常，云端会话尚未注销，联网后会自动补发注销', 'warn'); }
 }
 async function adminCreateAccount(rawName, rawPass){
   const name = normalizeAccountName(rawName);
@@ -2931,6 +3007,18 @@ function refreshQuizKeepingB1(qid){
   renderView();
   scrollB1Sub(qid, 'nearest');
 }
+function focusQuizElement(el){
+  if(!el) return;
+  try{ el.focus({ preventScroll:true }); }catch(_){ try{ el.focus(); }catch(__){} }
+}
+function focusQuizFeedback(){ focusQuizElement(document.querySelector('.q-card .feedback .fb-title')); }
+function focusB1Feedback(qid){
+  const sub = document.getElementById('b1-sub-' + qid);
+  focusQuizElement(sub && sub.querySelector('.feedback .fb-title'));
+}
+function focusQuizStem(){
+  focusQuizElement(document.querySelector('.q-card h2.q-stem, .q-card h2.b1-sub-stem'));
+}
 function quizEnterClass(){
   if(!quiz.animateNext) return '';
   return quiz.animateDir === 'prev' ? ' q-enter-prev' : ' q-enter';
@@ -2978,7 +3066,7 @@ function renderQuizB1Group(group){
       : (subCorrect ? icon('checkCircle',16) + ' 回答正确' : icon('x',16) + ' ' + wrongTitle);
     const undoRow = answered && (st.revealMode === 'answer' || st.revealMode === 'point') && st.revealUndo ? `<div class="q-undo-row"><span>误点了？可撤销这次判错，改为只看解析、不计分。</span><button type="button" class="btn small ghost" data-action="b1-undo-reveal" data-qid="${q.id}">撤销判错（不计分）</button></div>` : '';
     const feedback = answered ? `<div class="feedback b1-fb ${feedbackClass}" aria-live="polite">
-        <div class="fb-title">${feedbackTitle}</div>
+        <div class="fb-title" tabindex="-1">${feedbackTitle}</div>
         <div class="fb-answer">正确答案：<b>${ansLetter}．${esc(q.options[q.answer])}</b></div>
         <div class="fb-exp"><b>解析：</b>${esc(q.explanation)}</div>
         <div class="fb-src">来源：${esc(q.source)}</div>
@@ -3000,7 +3088,7 @@ function renderQuizB1Group(group){
         <span class="pc-chapter">${esc(q.chapter)}</span>
         <button type="button" class="icon-btn star-btn ${fav?'on':''}" data-action="quiz-toggle-fav" data-id="${q.id}" title="${fav?'取消收藏本题':'收藏本题'}" aria-label="${fav?'取消收藏本题':'收藏本题'}" aria-pressed="${fav?'true':'false'}">${icon('star',17)}</button>
       </div>
-      <h2 class="b1-sub-stem" id="b1-stem-${q.id}">${esc(q.stem)}</h2>
+      <h2 class="b1-sub-stem" id="b1-stem-${q.id}" tabindex="-1">${esc(q.stem)}</h2>
       <div class="b1-sub-choices" role="group" aria-label="第 ${n + 1} 小题选项">${choices}</div>
       ${revealRow}
       ${feedback}
@@ -3008,6 +3096,7 @@ function renderQuizB1Group(group){
   }).join('');
   const hint = isLast ? '查看结果' : '进入下一组';
   return `<div class="quiz-shell b1-group-shell">
+    <h1 class="sr-only">刷题 · B1 第 ${group.start + 1}–${group.end + 1} / ${quiz.queue.length} 题</h1>
     <div class="quiz-top">
       <button type="button" class="btn small ghost" data-action="quiz-end">${icon('arrowLeft',15)} 结束本次</button>
       <div class="quiz-progress-wrap">
@@ -3068,14 +3157,13 @@ function renderQuizSession(){
     </div>` : '';
   const undoRow = answered && (quiz.revealMode === 'answer' || quiz.revealMode === 'point') && quiz.revealUndo ? `<div class="q-undo-row"><span>误点了？可撤销这次判错，改为只看解析、不计分。</span><button type="button" class="btn small ghost" data-action="quiz-undo-reveal">撤销判错（不计分）</button></div>` : '';
   const feedback = answered ? `<div class="feedback ${feedbackClass}" aria-live="polite">
-      <div class="fb-title">${feedbackTitle}</div>
+      <div class="fb-title" tabindex="-1">${feedbackTitle}</div>
       <div class="fb-answer">正确答案：<b>${ansLetter}．${esc(q.options[q.answer])}</b></div>
       <div class="fb-exp"><b>解析：</b>${esc(q.explanation)}</div>
       <div class="fb-src">来源：${esc(q.source)}</div>
       <div class="fb-point"><span>关联考点：<b>${esc(POINT_BY_ID.get(q.pointId)?.title || '')}</b></span><button type="button" class="btn small ghost" data-action="quiz-view-point" data-id="${q.pointId}">查看考点</button></div>
       <div class="fb-tools">${feedbackClass === 'bad' ? `<button type="button" class="btn small ghost ai-go" data-action="ai-open" data-id="${q.id}" data-chosen="${quiz.revealMode === '' && quiz.chosen >= 0 ? item.order[quiz.chosen] : -1}">${icon('star',14)} AI 解答</button>` : ''}<button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button></div>
       ${undoRow}
-      ${commentsBoxHTML(q.id, { autoload:false })}
     </div>` : '';
   let b1Banner = '';
   if(q.type === 'B1'){
@@ -3085,6 +3173,7 @@ function renderQuizSession(){
     b1Banner = `<div class="mock-q-banner"><b>B1 共用选项配伍题</b><span>${esc(q.groupTitle || '')} · 本组第 ${first + 1}–${last + 1} 题共用下列 A–E 选项，选项顺序固定、不逐题打乱。</span></div>`;
   }
   return `<div class="quiz-shell">
+    <h1 class="sr-only">刷题 · 第 ${quiz.idx + 1} / ${quiz.queue.length} 题</h1>
     <div class="quiz-top">
       <button type="button" class="btn small ghost" data-action="quiz-end">${icon('arrowLeft',15)} 结束本次</button>
       <div class="quiz-progress-wrap">
@@ -3100,7 +3189,7 @@ function renderQuizSession(){
         <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
         <span class="pc-chapter">${esc(q.chapter)}</span>
       </div>
-      <h2 class="q-stem">${esc(q.stem)}</h2>
+      <h2 class="q-stem" tabindex="-1">${esc(q.stem)}</h2>
       <div class="q-options">${opts}</div>
       ${revealRow}
       ${feedback}
@@ -3701,7 +3790,7 @@ function aiSend(sess, askRaw){
   }
   const ask = String(askRaw || '').trim().slice(0, AI_CHAT_MAX_ASK);
   if(!ask){ toast('先输入你想问的问题', 'warn'); const ta = document.getElementById('aiChatInput'); if(ta) ta.focus(); return; }
-  const baseCount = sess.messages.length - 1;
+  const baseCount = sess.messages.length;
   sess.messages.push({ role:'user', content:ask });
   aiRequest(sess, ask, baseCount);
 }
@@ -4325,7 +4414,7 @@ function correctionModalHTML(q){
         <div class="correction-quote"><b>${esc(q.id)}</b> · ${esc(q.stem)}<div class="src-line" style="margin-top:5px">${esc(q.source)}</div></div>
         <div class="field"><label for="correctionType">问题类型</label><select id="correctionType"><option>答案错误</option><option>选项错误</option><option>题干错误</option><option>解析错误</option><option>来源/页码错误</option><option>其他</option></select></div>
         <div class="field"><label for="correctionText">具体说明（5–500 字）</label><textarea id="correctionText" maxlength="${CORRECTION_MAX}" rows="4" placeholder="说明错在哪里，最好附上教材页码或依据。"></textarea></div>
-        ${can ? `<p class="stats-note">纠错会以账号「${esc(activeAccount)}」公开记录在仓库的 corrections/ 目录，请勿填写隐私信息。</p>` : `<div class="comment-hint">请先退出登录并在登录窗口重新登录云同步账号，完成同步后即可提交纠错。</div>`}
+        ${can ? `<p class="stats-note">纠错会以账号「${esc(activeAccount)}」公开提交到本站纠错记录，请勿填写隐私信息。</p>` : `<div class="comment-hint">请先退出登录并在登录窗口重新登录云同步账号，完成同步后即可提交纠错。</div>`}
         <div class="confirm-actions">
           <button type="button" class="btn ghost" data-action="close-modal">取消</button>
           <button type="button" class="btn primary" id="correctionSubmit" data-action="correction-submit" data-id="${q.id}" ${can ? '' : 'disabled'}>提交纠错</button>
@@ -4343,7 +4432,7 @@ function confirmModalHTML(kind){
   } else if(kind === 'logout'){
     iconName = 'cloud'; danger = false;
     title = `退出账号 ${activeAccount === 'local' ? '' : activeAccount}？`;
-    msg = '会清除当前账号保存在本机的密码，本地学习进度仍然保留；云端进度和其他账号都不受影响。下次同步需要重新输入密码。';
+    msg = '会清除当前账号保存在本机的登录令牌，本地学习进度仍然保留；云端进度和其他账号都不受影响。下次同步需要重新输入密码。';
     confirmAction = 'confirm-logout'; confirmText = '确认退出';
   } else if(kind === 'import'){
     iconName = 'upload'; danger = false;
@@ -4351,7 +4440,7 @@ function confirmModalHTML(kind){
     const pc = imp ? Object.keys(imp.points).length : 0;
     const qc = imp ? Object.keys(imp.questions).length : 0;
     title = '导入这份备份？';
-    msg = `备份中包含 ${pc} 个考点记录和 ${qc} 条题目记录。导入会与当前进度合并，同一考点或题目以备份文件为准，其他本机进度保留。`;
+    msg = `备份中包含 ${pc} 个考点记录和 ${qc} 条题目记录。导入会与当前进度合并：备份中记录过的考点、题目和当日学习日志以备份为准，其他本机进度保留。`;
     confirmAction = 'confirm-import'; confirmText = '确认导入';
   } else if(kind === 'mock-submit'){
     iconName = 'clock'; danger = false;
@@ -4552,6 +4641,7 @@ function answerCurrent(i){
   if(correct && hadWrong) toast('答对了，已自动移出错题本', 'success');
   renderView();
   window.scrollTo({ top:0, behavior:'smooth' });
+  focusQuizFeedback();
 }
 function snapshotRevealState(qid){
   const dev = cfg.deviceId || (cfg.deviceId = 'dev_' + randomHex(6));
@@ -4581,6 +4671,7 @@ function revealCurrent(mode){
   } else {
     renderView();
     window.scrollTo({ top:0, behavior:'smooth' });
+    focusQuizFeedback();
   }
 }
 function revealNeutral(){
@@ -4590,6 +4681,7 @@ function revealNeutral(){
   item.run = { answered:true, chosen:-1, revealMode:'neutral', revealUndo:null };
   renderView();
   window.scrollTo({ top:0, behavior:'smooth' });
+  focusQuizFeedback();
 }
 function undoRevealPenalty(){
   if(!quiz.active || !quiz.answered || !quiz.revealUndo) return;
@@ -4607,7 +4699,7 @@ function undoRevealPenalty(){
   quiz.revealMode = 'neutral'; quiz.revealUndo = null;
   const item = quiz.queue[quiz.idx];
   if(item) item.run = { answered:true, chosen:-1, revealMode:'neutral', revealUndo:null };
-  commit(); renderView();
+  commit(); renderView(); focusQuizFeedback();
   toast('已撤销判错：本题改为只看解析，不计分', 'success');
 }
 function answerB1Sub(qid, i){
@@ -4627,6 +4719,7 @@ function answerB1Sub(qid, i){
   answerQuestion(q.id, correct);
   if(correct && hadWrong) toast('答对了，已自动移出错题本', 'success');
   refreshQuizKeepingB1(qid);
+  focusB1Feedback(qid);
 }
 function revealB1Sub(qid, mode){
   if(!quiz.active) return;
@@ -4639,6 +4732,7 @@ function revealB1Sub(qid, mode){
   if(mode === 'neutral'){
     syncB1Answered(group, gs);
     refreshQuizKeepingB1(qid);
+    focusB1Feedback(qid);
     return;
   }
   st.revealUndo = snapshotRevealState(q.id);
@@ -4652,6 +4746,7 @@ function revealB1Sub(qid, mode){
     dialogReturnSelector = '';
   } else {
     refreshQuizKeepingB1(qid);
+    focusB1Feedback(qid);
   }
 }
 function undoB1Reveal(qid){
@@ -4672,7 +4767,7 @@ function undoB1Reveal(qid){
   quiz.wrongIds = quiz.wrongIds.filter(x => x !== qid);
   st.revealMode = 'neutral'; st.revealUndo = null;
   syncB1Answered(group, gs);
-  commit(); refreshQuizKeepingB1(qid);
+  commit(); refreshQuizKeepingB1(qid); focusB1Feedback(qid);
   toast('已撤销判错：本题改为只看解析，不计分', 'success');
 }
 function finishQuizSession(){
@@ -4696,7 +4791,7 @@ function loadQuizIndex(idx, dir){
     quiz.revealUndo = r && r.revealUndo ? r.revealUndo : null;
   }
   quiz.group = null; quiz.animateNext = true; quiz.animateDir = dir === 'prev' ? 'prev' : 'next';
-  renderView(); window.scrollTo({ top:0, behavior:'smooth' });
+  renderView(); window.scrollTo({ top:0, behavior:'smooth' }); focusQuizStem();
   return true;
 }
 function nextQuestion(allowUnanswered=false){
@@ -4728,6 +4823,24 @@ function canAdvanceQuiz(){
 }
 
 /* ---------- events ---------- */
+async function confirmLogoutFlow(prev){
+  const token = cfg.sync && cfg.sync.token;
+  cancelAccountSync();
+  clearStoredToken(prev); clearAdminLocalSession();
+  activeAccount = 'local';
+  try{ localStorage.setItem(ACCOUNT_META_KEY, 'local'); }catch(_){}
+  cfg = defaultConfig('local'); state = loadState('local');
+  ui.modal = null; ui.mockReview = { open:false, filter:'all', page:0 };
+  authGateError = ''; authGateContact = false; authGateAccount = prev !== 'local' ? prev : '';
+  render();
+  const out = await serverLogout(token);
+  if(out.ok){
+    toast('已退出登录，请重新登录后继续使用', 'success');
+  } else {
+    queuePendingLogout(token);
+    toast('本机已退出；当前网络异常，云端会话尚未注销，联网后会自动补发注销', 'warn');
+  }
+}
 function handleAction(act, el, ev){
   if(!isLoggedIn() && act !== 'gate-login' && act !== 'gate-contact') return;
   const id = el.dataset.id || '';
@@ -4895,17 +5008,8 @@ function handleAction(act, el, ev){
     case 'confirm-logout': {
       const prev = activeAccount;
       if(prev === ADMIN_ACCOUNT){ adminLogout(); break; }
-      const token = cfg.sync && cfg.sync.token;
-      if(token){ try{ cloudApi('logout', { token }).catch(() => {}); }catch(_){} }
-      clearTimeout(syncRuntime.pushTimer); syncRuntime.pushTimer = null; syncRuntime.syncing = false;
-      clearStoredToken(prev); clearAdminLocalSession();
-      activeAccount = 'local';
-      try{ localStorage.setItem(ACCOUNT_META_KEY, 'local'); }catch(_){}
-      cfg = defaultConfig('local'); state = loadState('local');
-      ui.modal = null; ui.mockReview = { open:false, filter:'all', page:0 };
-      authGateError = ''; authGateContact = false; authGateAccount = prev !== 'local' ? prev : '';
-      toast('已退出登录，请重新登录后继续使用', 'success');
-      render(); break;
+      confirmLogoutFlow(prev);
+      break;
     }
     case 'export-json': exportJson(); break;
     case 'pick-import': { const inp = $('#importFile'); if(inp){ inp.value = ''; inp.click(); } break; }
@@ -4991,6 +5095,12 @@ function handleImportFile(file){
       }
       for(const id of Object.keys(imp.questions)){
         const r = imp.questions[id]; r.lu = r.a ? now : 0; r.wu = r.w ? now : 0; r.fu = r.f ? now : 0;
+      }
+      for(const dev of Object.keys(imp.logs)){
+        for(const date of Object.keys(imp.logs[dev])){
+          const l = imp.logs[dev][date];
+          if(l) l.u = now;
+        }
       }
       ui.pendingImport = imp;
       openConfirm('import');
@@ -5128,12 +5238,14 @@ function init(){
     ui.view = v; render(); window.scrollTo(0,0);
   });
   setInterval(() => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && !document.hidden) doSync('interval', { silent:true }); }, SYNC_INTERVAL_MS);
+  setTimeout(() => { flushPendingLogouts(); }, 1200);
   document.addEventListener('visibilitychange', () => { if(!document.hidden && cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('focus', { silent:true }); });
-  window.addEventListener('online', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('online', { silent:true }); });
+  window.addEventListener('online', () => { flushPendingLogouts(); if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('online', { silent:true }); });
   window.addEventListener('focus', () => { if(cfg.sync.enabled && hasSyncCreds(cfg.sync) && autoSyncDue()) doSync('focus', { silent:true }); });
   window.addEventListener('storage', e => {
     if(e.key === ACCOUNT_META_KEY && e.newValue !== null && e.newValue !== activeAccount){
       const nextAccount = normalizeAccountName(e.newValue);
+      cancelAccountSync();
       if(nextAccount === ADMIN_ACCOUNT){ ui.modal = { type:'login-gate' }; render(); return; }
       activeAccount = accountNameValid(nextAccount) ? nextAccount : 'local';
       state = loadState(activeAccount);
