@@ -1881,7 +1881,7 @@ function adminExportData(format='csv'){
   const rows = adminExportRows();
   const stamp = todayStr().replace(/-/g, '');
   if(format === 'json'){
-    const payload = { app:'stage1-review', exportedAt:new Date().toISOString(), version:DB.meta?.version || '6.6.6.6', count:rows.length, accounts:rows };
+    const payload = { app:'stage1-review', exportedAt:new Date().toISOString(), version:DB.meta?.version || '6.6.6.9', count:rows.length, accounts:rows };
     downloadTextFile(`账号统计-${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
     toast(`已导出 ${rows.length} 个账号的 JSON 统计`, 'success');
     return;
@@ -2559,7 +2559,7 @@ function renderSidebar(){
         <span style="min-width:0"><b>${adminData.loading ? '正在读取' : '数据已加载'}</b><small>${adminData.loaded ? '点击刷新全部账号' : '点击加载全部账号'}</small></span>
       </button>
       <button type="button" class="btn ghost" data-action="admin-logout" style="margin-top:10px;width:100%">退出登录</button>
-      <div class="side-foot">${esc(String(adminAccountNames().length))} 个普通账号<span class="side-ver">v${esc(DB.meta?.version || '6.6.6.6')} · by longswear</span></div>`;
+      <div class="side-foot">${esc(String(adminAccountNames().length))} 个普通账号<span class="side-ver">v${esc(DB.meta?.version || '6.6.6.9')} · by longswear</span></div>`;
     return;
   }
   const s = syncVisual();
@@ -2574,19 +2574,19 @@ function renderSidebar(){
       <span class="sync-dot ${s.dot}"></span>
       <span style="min-width:0"><b>${esc(s.title)}</b><small>${esc(s.detail)}</small></span>
     </button>
-    <div class="side-foot">${TOTAL_POINTS} 个考点 · ${TOTAL_QUESTIONS} 道题<br>进度保存在浏览器并自动同步到微信云端<span class="side-ver">v${esc(DB.meta?.version || '6.6.6.6')} · by longswear</span></div>`;
+    <div class="side-foot">${TOTAL_POINTS} 个考点 · ${TOTAL_QUESTIONS} 道题<br>进度保存在浏览器并自动同步到微信云端<span class="side-ver">v${esc(DB.meta?.version || '6.6.6.9')} · by longswear</span></div>`;
 }
 function renderTopbar(){
   const root = $('#mobileTop'); if(!root) return;
   if(isAdminSession()){
     root.innerHTML = `
-      <div class="mt-brand"><span class="brand-mark">${icon('eye',16)}</span><span class="mt-brand-text"><b>账号数据总览</b><small>v${esc(DB.meta?.version || '6.6.6.6')} · by longswear</small></span></div>
+      <div class="mt-brand"><span class="brand-mark">${icon('eye',16)}</span><span class="mt-brand-text"><b>账号数据总览</b><small>v${esc(DB.meta?.version || '6.6.6.9')} · by longswear</small></span></div>
       <button type="button" class="mt-sync" data-action="admin-logout"><span>退出</span></button>`;
     return;
   }
   const s = syncVisual();
   root.innerHTML = `
-    <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span class="mt-brand-text"><b>一阶段考试复习</b><small>v${esc(DB.meta?.version || '6.6.6.6')} · by longswear</small></span></div>
+    <div class="mt-brand"><span class="brand-mark">${icon('plus',16)}</span><span class="mt-brand-text"><b>一阶段考试复习</b><small>v${esc(DB.meta?.version || '6.6.6.9')} · by longswear</small></span></div>
     <button type="button" class="mt-sync" data-action="go" data-view="settings"><span class="sync-dot ${s.dot}"></span><span>${esc(s.title)}</span></button>`;
 }
 function render(){
