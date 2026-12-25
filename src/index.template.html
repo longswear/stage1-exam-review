@@ -1530,6 +1530,7 @@ async function doSync(reason='auto', options={}){
     if(changed){ state = next; saveStateRaw(); }
     cfg.sync.lastSync = Date.now(); cfg.sync.lastError = '';
     saveConfig();
+    if(syncRuntime.generation === gen){ syncRuntime.syncing = false; if(syncRuntime.controller === ctl) syncRuntime.controller = null; }
     renderSidebar(); renderTopbar();
     if(changed) onExternalStateChange(); else refreshSettingsSyncUI();
     if(reason === 'manual') toast('同步完成，云端进度已合并', 'success');
@@ -1540,6 +1541,7 @@ async function doSync(reason='auto', options={}){
     const msg = (err && err.message) || '同步失败';
     if(err && err.code === 'AUTH'){ forceLogout(msg || '登录状态已失效，请重新登录', ownerAccount); return { ok:false, error:msg }; }
     cfg.sync.lastError = msg; saveConfig();
+    if(syncRuntime.generation === gen){ syncRuntime.syncing = false; if(syncRuntime.controller === ctl) syncRuntime.controller = null; }
     renderSidebar(); renderTopbar(); refreshSettingsSyncUI();
     if(!silent || reason === 'manual') toast(msg, 'error');
     return { ok:false, error:msg };
