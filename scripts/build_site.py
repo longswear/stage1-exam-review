@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "6.7.0"
+VERSION = "6.7.1"
 DATA = ROOT / "data"
 CHAPTERS = json.loads((DATA / "chapters.json").read_text(encoding="utf-8"))
 SRC = ROOT / "src" / "index.template.html"
@@ -27,7 +27,7 @@ SUBJECTS = [
     ("08-pathophysiology.psv", "pathophysiology", "病理生理学", "人卫版《病理生理学》第10版"),
 ]
 
-# v6.7.0 整卷模考蓝图：完全对齐 2026 年河北医科大学 2024 级临床医学类第一阶段考试原卷。
+# v6.7.1 整卷模考蓝图：完全对齐 2026 年河北医科大学 2024 级临床医学类第一阶段考试原卷。
 # 原卷结构为 A1 150 / A2 20 / B1 30，120 分钟，每题 0.5 分，总分 100；分科题量按原卷实际统计。
 EXAM_BLUEPRINT = {
     "anatomy": {"a1": 16, "a2": 2, "b1": 3, "total": 21},
