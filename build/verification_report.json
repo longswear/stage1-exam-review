@@ -1,5 +1,5 @@
 {
-  "version": "6.6.6.9",
+  "version": "6.7.0",
   "checks": [
     "考点数 50–125/科",
     "每考点≥2题",
@@ -15,17 +15,19 @@
     "B1 共用选项组 2–4 题/组且选项不重复",
     "模考蓝图 200 题 = A1 150 + A2 20 + B1 30 可行"
   ],
-  "points": 565,
-  "questions": 1809,
-  "a1": 1487,
-  "a2": 205,
-  "b1": 117,
-  "b1Groups": 41,
-  "a2Share": 11.3,
-  "mnemonics": 287,
-  "optionCueUniqueLong": 472,
+  "points": 575,
+  "questions": 2011,
+  "a1": 1639,
+  "a2": 225,
+  "b1": 147,
+  "b1Groups": 50,
+  "a2Share": 11.2,
+  "mnemonics": 297,
+  "optionCueUniqueLong": 509,
   "optionCueGap6": 0,
-  "sourcePages": 2374,
+  "sourcePages": 2586,
+  "origin2026Questions": 200,
+  "origin2026Numbers": true,
   "examBlueprint": {
     "total": 200,
     "a1": 150,
@@ -40,7 +42,7 @@
     "chapterLabelMismatch": 0,
     "pointChapterMismatch": 0,
     "questionChapterMismatch": 0,
-    "crossChapterQuestions": 51,
+    "crossChapterQuestions": 50,
     "auditReport": "build/metadata_audit.json"
   }
 }

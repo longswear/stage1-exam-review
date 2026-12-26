@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="一阶段复习">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="一阶段考试复习：执业医师基础医学 8 科，依据人卫版教材章节体系精选高频与常考考点，配 A1/A2/B1 原创练习题、200 题整卷模考、题目评论区与双端加密同步。">
+<meta name="description" content="一阶段考试复习：执业医师基础医学 8 科，依据人卫版教材章节体系精选高频与常考考点，配 A1/A2/B1 原创练习题、2026 河北医科大学一阶段原题套卷、200 题整卷模考、题目评论区与双端加密同步。">
 <title>一阶段考试复习 · 基础医学</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
@@ -106,6 +106,7 @@ a{color:inherit}
 .badge.type-A1{background:var(--brand-soft);color:var(--brand)}
 .badge.type-A2{background:var(--accent-soft);color:#9a5a12}
 .badge.type-B1{background:#e7ecf7;color:#315a8a}
+.badge.exam-badge{background:#f8edd9;color:#8a5518;white-space:normal;max-width:100%;line-height:1.35}
 .badge.lv3{background:#f7e3dd;color:#a1453a}
 .badge.lv2{background:#f8edd9;color:#94601e}
 .badge.lv1{background:#e8efe9;color:#4c6b5b}
@@ -905,7 +906,7 @@ const QUESTION_SEARCH_INDEX = new Map(QUESTIONS.map(q => {
     options: q.options.join(' ').toLowerCase(),
     explanation: q.explanation.toLowerCase(),
     pointTitle, pointRest,
-    meta: [q.id, q.subject, q.chapter, q.type].join(' ').toLowerCase()
+    meta: [q.id, q.subject, q.chapter, q.type, q.examLabel || '', q.originNo ? `2026原题 第${q.originNo}题 原题` : '', q.source || ''].join(' ').toLowerCase()
   }];
 }));
 const SUBJECT_BY_KEY = new Map(SUBJECTS.map(s => [s.key, s]));
@@ -1011,6 +1012,11 @@ function subjectColor(key){ return SUBJECT_COLORS[key] || '#0f5c53'; }
 function subjectName(key){ const s = SUBJECT_BY_KEY.get(key); return s ? s.name : key; }
 function levelLabel(level){ return level === 3 ? '高频重点' : level === 2 ? '常考' : '基础'; }
 function typeLabel(t){ return t === 'A2' ? 'A2 病例题' : t === 'B1' ? 'B1 共用选项题' : 'A1 单选题'; }
+function examBadgeHTML(q){
+  if(!q || !q.examLabel) return '';
+  const label = q.originNo ? `${q.examYear || '2026'}原题 · 第${q.originNo}题` : q.examLabel;
+  return `<span class="badge exam-badge" title="${esc(q.examLabel)}${q.originNo ? ' · 原卷题号 ' + q.originNo : ''}">${esc(label)}</span>`;
+}
 function questionRefLine(qid){ const q = QUESTION_BY_ID.get(qid); return q ? `${q.subject} · ${q.chapter} · ${typeLabel(q.type)}` : ''; }
 function searchTerms(raw){ return String(raw || '').trim().toLowerCase().split(/\s+/).filter(Boolean); }
 function escapeRegex(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
@@ -2638,7 +2644,7 @@ function renderDashboard(){
       <div class="hero-main">
         <div class="eyebrow">基础医学 · 8 科 · 一阶段</div>
         <h1>一阶段考试复习</h1>
-        <p class="hero-sub">${TOTAL_POINTS} 个高频与常考考点，${TOTAL_QUESTIONS} 道 A1 / A2 / B1 配套练习，每个考点至少 2 道配套题；另设 200 题整卷模考（120 分钟 · 每题 0.5 分）。</p>
+        <p class="hero-sub">${TOTAL_POINTS} 个高频与常考考点，${TOTAL_QUESTIONS} 道 A1 / A2 / B1 配套练习，每个考点至少 2 道配套题；收录 2026 年河北医科大学 2024 级一阶段全部 200 道原题，可刷 2026 原题卷或按原题顺序模考（120 分钟 · 每题 0.5 分）。</p>
         <div class="hero-actions">
           <button type="button" class="btn primary" data-action="quick-quiz">${icon('shuffle',17)} 随机刷一组题（20 题）</button>
           <button type="button" class="btn ghost" data-action="go" data-view="mock">${icon('clock',17)} 整卷模考（200 题）</button>
@@ -2763,6 +2769,7 @@ function quizPoolFor(config){
     if(config.type !== 'all' && q.type !== config.type) return false;
     const r = state.questions[q.id];
     if(config.scope === 'exam' && !q.examYear) return false;
+    if(config.scope === 'origin' && !q.originNo) return false;
     if(config.scope === 'new' && r && r.a > 0) return false;
     if(config.scope === 'wrong' && !(r && r.w)) return false;
     if(config.scope === 'fav' && !(r && r.f)) return false;
@@ -2871,6 +2878,7 @@ function quizSearchCardHTML(q, terms){
     <div class="search-q-head">
       <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
       <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
+      ${examBadgeHTML(q)}
       <span class="pc-chapter">${esc(q.chapter)}</span>
       ${status}
       <div class="search-q-actions"><button type="button" class="btn small primary" data-action="practice-one" data-id="${q.id}">${icon('edit',14)} 练这道题</button><button type="button" class="btn small ghost" data-action="open-comments" data-id="${q.id}">${icon('message',14)} 评论</button><button type="button" class="btn small ghost" data-action="open-correction" data-id="${q.id}">${icon('flag',14)} 纠错</button></div>
@@ -2889,7 +2897,7 @@ function quizSearchResultsHTML(){
   const raw = ui.quizSearch.q.trim();
   const terms = searchTerms(raw);
   if(!raw){
-    const tips = ['硬膜外血肿','ACEI','Haldane','肉芽肿','清除率'];
+    const tips = ['2026原题','硬膜外血肿','ACEI','Haldane','肉芽肿','清除率'];
     return `<div class="search-suggest"><span>试试搜索：</span>${tips.map(t => `<button type="button" class="chip" data-action="quiz-search-fill" data-q="${t}">${t}</button>`).join('')}</div>`;
   }
   const found = searchQuestions(raw);
@@ -2914,7 +2922,7 @@ function renderQuizSetup(){
   const chapters = c.subject === 'all' ? [] : (SUBJECT_BY_KEY.get(c.subject)?.chapters || []);
   const chapterOpts = c.subject === 'all' ? '<option value="all">全部章节（先选单科后可细分）</option>' : `<option value="all">全部章节</option>` + chapters.map(ch => `<option value="${esc(ch.key)}" ${c.chapter===ch.key?'selected':''}>${esc(ch.label)}</option>`).join('');
   const typeChips = [['all','全部题型'],['A1','A1 单句型'],['A2','A2 病例题'],['B1','B1 共用选项']].map(([v,l]) => `<button type="button" class="chip ${c.type===v?'active':''}" data-action="quiz-type" data-type="${v}">${l}</button>`).join('');
-  const scopeChips = [['all','全部题目'],['exam','历年真题'],['new','只做未做'],['wrong','错题本'],['fav','收藏题']].map(([v,l]) => `<button type="button" class="chip ${c.scope===v?'active':''}" data-action="quiz-scope" data-scope="${v}">${l}</button>`).join('');
+  const scopeChips = [['all','全部题目'],['exam','历年真题'],['origin','2026原题卷'],['new','只做未做'],['wrong','错题本'],['fav','收藏题']].map(([v,l]) => `<button type="button" class="chip ${c.scope===v?'active':''}" data-action="quiz-scope" data-scope="${v}">${l}</button>`).join('');
   const sizeChips = [['10','10 题'],['20','20 题'],['30','30 题'],['all','全部']].map(([v,l]) => `<button type="button" class="chip ${String(c.size)===v?'active':''}" data-action="quiz-size" data-size="${v}">${l}</button>`).join('');
   const takeCount = c.size === 'all' ? pool.length : pickQuizItems(pool, Number(c.size) || 20, false).length;
   return `
@@ -2926,7 +2934,7 @@ function renderQuizSetup(){
       <p class="quiz-search-sub">支持按题干、选项、解析、关联考点、章节、学科或题号搜索；多个关键词用空格分隔，需同时命中。</p>
       <div class="quiz-search-row">
         <label class="sr-only" for="quizSearchInput">搜索题目</label>
-        <div class="search-box">${icon('search',17)}<input id="quizSearchInput" type="search" placeholder="例如：硬膜外血肿 / ACEI / 清除率" value="${esc(ui.quizSearch.q)}" autocomplete="off"></div>
+        <div class="search-box">${icon('search',17)}<input id="quizSearchInput" type="search" placeholder="例如：2026原题 / 硬膜外血肿 / ACEI / 清除率" value="${esc(ui.quizSearch.q)}" autocomplete="off"></div>
         <button type="button" class="btn small ghost" data-action="quiz-search-clear">清除</button>
       </div>
       <div id="quizSearchResults" aria-live="polite">${quizSearchResultsHTML()}</div>
@@ -3087,6 +3095,7 @@ function renderQuizB1Group(group){
       <div class="b1-sub-head">
         <span class="b1-sub-no">第 ${n + 1} 小题</span>
         <span class="badge type-B1">B1</span>
+        ${examBadgeHTML(q)}
         <span class="pc-chapter">${esc(q.chapter)}</span>
         <button type="button" class="icon-btn star-btn ${fav?'on':''}" data-action="quiz-toggle-fav" data-id="${q.id}" title="${fav?'取消收藏本题':'收藏本题'}" aria-label="${fav?'取消收藏本题':'收藏本题'}" aria-pressed="${fav?'true':'false'}">${icon('star',17)}</button>
       </div>
@@ -3189,6 +3198,7 @@ function renderQuizSession(){
       <div class="q-meta">
         <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
         <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
+        ${examBadgeHTML(q)}
         <span class="pc-chapter">${esc(q.chapter)}</span>
       </div>
       <h2 class="q-stem" tabindex="-1">${esc(q.stem)}</h2>
@@ -3392,12 +3402,45 @@ function buildMockPaper(){
   const all = [...a1, ...a2, ...b1];
   if(all.length !== Number(bp.total || 200)) throw new Error(`组卷题量异常：${all.length}`);
   return {
-    id:'mock_' + randomHex(8), createdAt:Date.now(),
+    id:'mock_' + randomHex(8), createdAt:Date.now(), mode:'random', title:'随机模拟卷',
     durationMin:bp.durationMin || 120, total:all.length,
     pointsPer:bp.pointsPerQuestion || 0.5, totalScore:bp.totalScore || 100,
     counts:{ a1:a1.length, a2:a2.length, b1:b1.length },
     bySubject,
     items: all.map(q => ({ id:q.id, order:[0,1,2,3,4], ansPos:q.answer, section:q.type }))
+  };
+}
+function buildOriginMockPaper(){
+  const bp = EXAM_BP;
+  if(!bp || !bp.subjects) throw new Error('缺少模考蓝图，无法组卷');
+  const originQs = QUESTIONS.filter(q => q.originNo).sort((a, b) => a.originNo - b.originNo);
+  if(originQs.length !== Number(bp.total || 200)) throw new Error(`2026 原题数量异常：${originQs.length}`);
+  for(let i = 0; i < originQs.length; i++){
+    if(originQs[i].originNo !== i + 1) throw new Error(`2026 原题题号不连续：第 ${i + 1} 位为 ${originQs[i].originNo}`);
+  }
+  const bySubject = {};
+  for(const s of SUBJECTS) bySubject[s.key] = { a1:0, a2:0, b1:0, total:0 };
+  const counts = { a1:0, a2:0, b1:0 };
+  for(const q of originQs){
+    const b = bySubject[q.subjectKey];
+    if(!b) throw new Error(`2026 原题学科未知：${q.subjectKey}`);
+    if(q.type === 'A1') b.a1 += 1; else if(q.type === 'A2') b.a2 += 1; else if(q.type === 'B1') b.b1 += 1;
+    else throw new Error(`2026 原题题型未知：${q.type}`);
+    b.total += 1; counts[q.type.toLowerCase()] += 1;
+  }
+  for(const s of SUBJECTS){
+    const b = bySubject[s.key], quota = bp.subjects[s.key] || {};
+    if(b.a1 !== quota.a1 || b.a2 !== quota.a2 || b.b1 !== quota.b1 || b.total !== quota.total){
+      throw new Error(`${s.name} 原题分科题量与蓝图不一致：${b.a1}/${b.a2}/${b.b1}/${b.total}`);
+    }
+  }
+  return {
+    id:'mock_origin_' + randomHex(8), createdAt:Date.now(), mode:'origin',
+    title:'2026年河北医科大学2024级一阶段原题',
+    durationMin:bp.durationMin || 120, total:originQs.length,
+    pointsPer:bp.pointsPerQuestion || 0.5, totalScore:bp.totalScore || 100,
+    counts, bySubject,
+    items: originQs.map(q => ({ id:q.id, order:[0,1,2,3,4], ansPos:q.answer, section:q.type }))
   };
 }
 function mockRemainingMs(){ return mock.paper ? Math.max(0, mock.endsAt - Date.now()) : 0; }
@@ -3425,17 +3468,18 @@ function tickMockTimer(){
     bar.style.width = `${Math.max(0, Math.min(100, rem / total * 100))}%`;
   }
 }
-function startMockExam(){
+function startMockExam(mode){
+  const isOrigin = mode === 'origin';
   if(mock.active && !mock.finished){ if(ui.view !== 'mock') go('mock'); else render(); return; }
   try{
-    const paper = buildMockPaper();
+    const paper = isOrigin ? buildOriginMockPaper() : buildMockPaper();
     const now = Date.now();
     mock = { active:true, finished:false, paper, idx:0, answers:{}, startedAt:now, endsAt:now + (paper.durationMin || 120) * 60000, finishedAt:0, submitting:false };
     ui.mockReview = { open:false, filter:'all', page:0 };
     saveMock(); startMockTimer();
     if(ui.view !== 'mock'){ location.hash = 'mock'; } else render();
     window.scrollTo(0, 0);
-    toast('已开始 200 题整卷模考，计时 120 分钟', 'success');
+    toast(isOrigin ? '已开始 2026 原题套卷：按原卷第 1–200 题顺序作答，计时 120 分钟' : '已开始 200 题随机模考，计时 120 分钟', 'success');
   }catch(err){ toast((err && err.message) || '组卷失败，请稍后重试', 'error'); }
 }
 function mockAnsweredCount(){
@@ -3446,6 +3490,11 @@ function mockAnsweredCount(){
 }
 function mockSectionText(idx){
   const p = mock.paper; if(!p) return '';
+  if(p.mode === 'origin'){
+    const q = QUESTION_BY_ID.get(p.items[idx]?.id);
+    const t = q ? q.type : 'A1';
+    return `2026原题 · 原卷第 ${idx + 1} 题 · ${t === 'A2' ? 'A2 病例摘要型' : t === 'B1' ? 'B1 共用选项配伍' : 'A1 单句型'}选择题`;
+  }
   const n1 = p.counts?.a1 || 0, n2 = p.counts?.a2 || 0;
   if(idx < n1) return `A1 单句型最佳选择题（1–${n1}）`;
   if(idx < n1 + n2) return `A2 病例摘要型最佳选择题（${n1 + 1}–${n1 + n2}）`;
@@ -3471,10 +3520,13 @@ function mockSheetHTML(){
   const buttons = p.items.map((it, i) => {
     const q = QUESTION_BY_ID.get(it.id);
     const ans = mock.answers[i] !== undefined && mock.answers[i] !== null;
-    return `<button type="button" class="mock-sheet-btn ${ans ? 'answered' : ''} ${i === mock.idx ? 'current' : ''}" data-action="mock-jump" data-idx="${i}" title="第 ${i + 1} 题 · ${q ? typeLabel(q.type) : ''}">${i + 1}</button>`;
+    return `<button type="button" class="mock-sheet-btn ${ans ? 'answered' : ''} ${i === mock.idx ? 'current' : ''}" data-action="mock-jump" data-idx="${i}" title="${p.mode === 'origin' ? '原卷第 ' + (i + 1) + ' 题' : '第 ' + (i + 1) + ' 题'} · ${q ? typeLabel(q.type) : ''}">${i + 1}</button>`;
   }).join('');
+  const rangeText = p.mode === 'origin'
+    ? '2026原题 · 原卷第 1–' + total + ' 题顺序'
+    : `A1 1–${n1} · A2 ${n1 + 1}–${n1 + n2} · B1 ${n1 + n2 + 1}–${total}`;
   return `<section class="panel mock-sheet-panel">
-    <div class="mock-sheet-head"><span>答题卡 · 已答 <b>${mockAnsweredCount()}</b> / ${total}</span><span>A1 1–${n1} · A2 ${n1 + 1}–${n1 + n2} · B1 ${n1 + n2 + 1}–${total}</span></div>
+    <div class="mock-sheet-head"><span>答题卡 · 已答 <b>${mockAnsweredCount()}</b> / ${total}</span><span>${rangeText}</span></div>
     <div class="mock-sheet">${buttons}</div>
   </section>`;
 }
@@ -3493,12 +3545,13 @@ function renderMockIntro(){
   }, { a1:0, a2:0, b1:0, total:0 });
   return `<div class="page-head">
       <h1>整卷模考</h1>
-      <p>按一阶段模拟卷结构组卷：固定 ${bp.total} 题、${bp.durationMin} 分钟、每题 ${bp.pointsPerQuestion} 分、满分 ${bp.totalScore} 分。答题过程中不显示正误，交卷后统一出分并给出错题解析。</p>
+      <p>分科与题型配额完全对齐 2026 年河北医科大学 2024 级临床医学类第一阶段考试原卷：固定 ${bp.total} 题、${bp.durationMin} 分钟、每题 ${bp.pointsPerQuestion} 分、满分 ${bp.totalScore} 分。答题过程中不显示正误，交卷后统一出分并给出错题解析。</p>
     </div>
     <div class="mock-intro">
       <section class="panel mock-card">
         <h2>${icon('clock',19)} 模考蓝图与开始</h2>
-        <p class="mock-lead">每次开始会按下列基准配额随机抽题：各科题量可在基准配额附近小幅浮动，全卷 A1 150 题、A2 20 题、B1 30 题、共 ${bp.total} 题不变；A1 按学科成块排列，A2 混合排列，B1 以完整共用选项组抽取并连续排列。</p>
+        <p class="mock-lead">分科配额按 2026 原卷实际题量设置（解剖 21、生理 26、生化 18、免疫 23、微生物 22、病理 27、病理生理 23、药理 40）。可选择「随机模考」按配额随机抽题（全卷 A1 150、A2 20、B1 30 不变），或选择「2026 原题套卷」按原卷第 1–200 题顺序作答。</p>
+        <div class="mock-q-banner" style="margin:12px 0 0"><b>2026 原题套卷 · 全真顺序</b><span>收录 2026 年河北医科大学 2024 级一阶段全部 200 道原题（第 1–200 题，A1 150 / A2 20 / B1 30），原题干、原选项、原题号顺序，答案与解析逐题按人卫版教材核定；交卷后按学科统计并支持整卷回顾与 AI 整卷评价。</span></div>
         <div class="mock-table-wrap">
           <table class="mock-blueprint">
             <thead><tr><th>学科</th><th>A1（基准）</th><th>A2</th><th>B1</th><th>合计</th></tr></thead>
@@ -3507,9 +3560,9 @@ function renderMockIntro(){
           </table>
         </div>
         <div class="mock-start-row">
-          <span class="mock-start-note">已作答的题和得分会计入刷题统计；错题会进入错题本，未作答不计入已答次数但按 0 分计算。</span>
+          <span class="mock-start-note">两种试卷中已作答的题和得分都会计入刷题统计；错题会进入错题本，未作答不计入已答次数但按 0 分计算。</span>
           <div style="display:flex;gap:9px;flex-wrap:wrap">
-            ${mock.active && !mock.finished ? `<button type="button" class="btn primary" data-action="go" data-view="mock">${icon('clock',17)} 继续考试</button>` : `<button type="button" class="btn primary" data-action="mock-start">${icon('clock',17)} 开始模考（${bp.total} 题）</button>`}
+            ${mock.active && !mock.finished ? `<button type="button" class="btn primary" data-action="go" data-view="mock">${icon('clock',17)} 继续考试</button>` : `<button type="button" class="btn ghost" data-action="mock-start" data-mode="random">${icon('shuffle',17)} 随机模考（${bp.total} 题）</button><button type="button" class="btn primary" data-action="mock-start-origin">${icon('clock',17)} 2026 原题套卷（${bp.total} 题）</button>`}
             ${mock.finished ? `<button type="button" class="btn ghost" data-action="mock-show-result">${icon('chart',16)} 查看上次成绩</button>` : ''}
           </div>
         </div>
@@ -3517,7 +3570,8 @@ function renderMockIntro(){
       <aside class="panel mock-card">
         <h2>考试规则</h2>
         <ul class="mock-rules">
-          <li>共 ${bp.total} 题：A1 ${bp.a1} 题 + A2 ${bp.a2} 题 + B1 ${bp.b1} 题，每题 ${bp.pointsPerQuestion} 分；各科题量按基准配额小幅浮动，全卷合计不变。</li>
+          <li><b>2026 原题套卷：</b>全部 200 道原题按原卷题号顺序排列（第 1–200 题），原题干、原选项不改编，答案按人卫版教材逐题核定。</li>
+          <li><b>随机模考：</b>共 ${bp.total} 题：A1 ${bp.a1} 题 + A2 ${bp.a2} 题 + B1 ${bp.b1} 题，每题 ${bp.pointsPerQuestion} 分；各科题量按基准配额小幅浮动，全卷合计不变。</li>
           <li>考试时长 ${bp.durationMin} 分钟；开始后计时不会暂停，离开本页也会继续倒计时。</li>
           <li>可用「答题卡」跳题，已选答案可以修改；时间到会自动交卷。</li>
           <li>B1 共用选项组内各小题共用同一套 A–E 选项，选项顺序固定。</li>
@@ -3565,6 +3619,7 @@ function renderMockSession(){
       <div class="q-meta">
         <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
         <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
+        ${examBadgeHTML(q)}
         <span class="pc-chapter">${esc(q.chapter)}</span>
       </div>
       <h2 class="q-stem">${esc(q.stem)}</h2>
@@ -3651,7 +3706,8 @@ function renderMockResult(){
   }).join(' · ');
   return `<div class="mock-result">
     <div class="panel summary">
-      <div class="eyebrow">模考完成</div>
+      <div class="eyebrow">${p.mode === 'origin' ? '2026 原题套卷完成' : '模考完成'}</div>
+      ${p.mode === 'origin' ? `<div class="mock-q-banner" style="text-align:left"><b>${esc(p.title || '2026年河北医科大学2024级一阶段原题')}</b><span>按原卷第 1–200 题顺序作答 · 答案与解析按人卫版教材逐题核定</span></div>` : ''}
       <div class="sum-score">${formatScore(out.score)}<span style="font-size:22px"> 分</span></div>
       <div class="sum-label">满分 ${p.totalScore || 100} 分 · 共 ${out.total} 题 · 答对 ${out.correct} 题 · 答错 ${out.wrong} 题 · 未答 ${out.unanswered} 题 · 用时 ${formatUsedTime(usedMs)}</div>
       <div class="mock-score-grid">
@@ -3678,7 +3734,8 @@ function renderMockResult(){
       </details>
       <div class="done-actions" style="margin-top:22px">
         <button type="button" class="btn primary" data-action="mock-review-open">${icon('book',16)} 整卷回顾（${out.total} 题）</button>
-        <button type="button" class="btn ghost" data-action="mock-start">${icon('refresh',16)} 再测一套</button>
+        <button type="button" class="btn ghost" data-action="mock-start" data-mode="random">${icon('refresh',16)} 再测一套（随机）</button>
+        ${p.mode === 'origin' ? `<button type="button" class="btn ghost" data-action="mock-start-origin">${icon('clock',16)} 重做 2026 原题套卷</button>` : ''}
         <button type="button" class="btn ghost" data-action="go" data-view="wrong">查看错题本</button>
         <button type="button" class="btn ghost" data-action="go" data-view="quiz">返回刷题</button>
       </div>
@@ -3990,6 +4047,7 @@ function mockAiModalHTML(){
 }
 function renderMockReview(){
   const rows = mockReviewRows();
+  const isOriginMock = !!(mock.paper && mock.paper.mode === 'origin');
   const counts = {
     total: rows.length,
     correct: rows.filter(r => r.correct).length,
@@ -4028,6 +4086,7 @@ function renderMockReview(){
         <span class="mfc-num">第 ${i + 1} 题</span>
         <span class="badge type-${q.type}">${typeLabel(q.type)}</span>
         <span class="badge subj" style="--sc:${subjectColor(q.subjectKey)}">${esc(q.subject)}</span>
+        ${examBadgeHTML(q)}
         <span class="pc-chapter">${esc(q.chapter)}</span>
         <span class="mfc-status ${status}">${statusLabel[status]}</span>
         <div class="review-actions">
@@ -4057,7 +4116,7 @@ function renderMockReview(){
   return `<div class="mock-full-wrap">
     <div class="mock-full-head">
       <div class="page-head">
-        <div class="eyebrow">整卷回顾</div>
+        <div class="eyebrow">${isOriginMock ? '2026 原题套卷 · 整卷回顾' : '整卷回顾'}</div>
         <h1>整套试卷回顾</h1>
         <p>共 ${counts.total} 题 · 答对 ${counts.correct} 题 · 答错 ${counts.wrong} 题 · 未作答 ${counts.unanswered} 题。按顺序回顾全部题目、选项、你的答案、正确答案与解析。</p>
       </div>
@@ -4307,7 +4366,7 @@ function renderSettings(){
         <div class="stat-subhead">关于这个网页</div>
         <div class="about-list">
           <div><b>内容范围：</b>解剖学、生理学、生物化学、病理学、免疫学、微生物学、药理学、病理生理学，共 ${TOTAL_POINTS} 个高频与常考考点、${TOTAL_QUESTIONS} 道 A1 / A2 / B1 配套题（A1 ${DB.meta?.a1Count ?? '—'}、A2 ${DB.meta?.a2Count ?? '—'}、B1 ${DB.meta?.b1Count ?? '—'}，每个考点至少 2 道）。</div>
-          <div><b>整卷模考：</b>200 题（A1 150 + A2 20 + B1 30），120 分钟，每题 0.5 分，满分 100 分；每次按学科配额随机抽题，交卷后显示各科得分与错题解析。</div>
+          <div><b>整卷模考：</b>分科与题型配额对齐 2026 年河北医科大学 2024 级一阶段原卷：200 题（A1 150 + A2 20 + B1 30），120 分钟，每题 0.5 分，满分 100 分；支持「2026 原题套卷」按原卷第 1–200 题顺序全真作答，也支持按原卷分科配额随机抽题。</div>
           <div><b>学习方式：</b>模考开始后计时不会暂停，可暂存退出后继续。</div>
           <div><b>评论与纠错：</b>每道题都有评论区与纠错入口；评论和纠错公开保存在微信云开发数据库，登录任意账号后可查看评论、发表评论和提交纠错。</div>
           <div><b>掌握度：</b>不会 → 模糊 → 熟悉 → 掌握，四档由你自己判断；统计里「已背」包含四档，「掌握」只计最高档。</div>
@@ -4946,7 +5005,8 @@ function handleAction(act, el, ev){
     case 'quiz-retry-wrong': { const ids = quiz.wrongIds.slice(); const c = quiz.config || ui.quizSetup; if(ids.length) startQuizFromIds(ids, c); break; }
     case 'quiz-setup-back': quiz.finished = false; quiz.wrongIds = []; render(); window.scrollTo(0,0); break;
 
-    case 'mock-start': startMockExam(); break;
+    case 'mock-start': startMockExam('random'); break;
+    case 'mock-start-origin': startMockExam('origin'); break;
     case 'mock-show-result': if(mock.finished && mock.paper){ ui.mockReview = { open:false, filter:'all', page:0 }; renderView(); } break;
     case 'mock-review-open': if(mock.finished && mock.paper){ ui.mockReview = { open:true, filter:'all', page:0 }; renderView(); window.scrollTo(0,0); } break;
     case 'mock-review-back': ui.mockReview = { open:false, filter:'all', page:0 }; renderView(); window.scrollTo(0,0); break;

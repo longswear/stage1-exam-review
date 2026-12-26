@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "6.6.6.9"
+VERSION = "6.7.0"
 DATA = ROOT / "data"
 CHAPTERS = json.loads((DATA / "chapters.json").read_text(encoding="utf-8"))
 SRC = ROOT / "src" / "index.template.html"
@@ -27,17 +27,17 @@ SUBJECTS = [
     ("08-pathophysiology.psv", "pathophysiology", "病理生理学", "人卫版《病理生理学》第10版"),
 ]
 
-# v6.0.0 整卷模考蓝图：题型结构为 A1 150 / A2 20 / B1 30，120 分钟，每题 0.5 分，总分 100。
-# 学科总量 = 模拟卷权重 2/3 + 补充学科比例 1/3，四舍五入后配平为 200 题。
+# v6.7.0 整卷模考蓝图：完全对齐 2026 年河北医科大学 2024 级临床医学类第一阶段考试原卷。
+# 原卷结构为 A1 150 / A2 20 / B1 30，120 分钟，每题 0.5 分，总分 100；分科题量按原卷实际统计。
 EXAM_BLUEPRINT = {
-    "anatomy": {"a1": 18, "a2": 2, "b1": 3, "total": 23},
-    "physiology": {"a1": 22, "a2": 3, "b1": 4, "total": 29},
-    "biochem": {"a1": 16, "a2": 2, "b1": 3, "total": 21},
-    "immunology": {"a1": 16, "a2": 2, "b1": 4, "total": 22},
-    "microbiology": {"a1": 13, "a2": 2, "b1": 3, "total": 18},
-    "pathology": {"a1": 22, "a2": 3, "b1": 4, "total": 29},
-    "pathophysiology": {"a1": 15, "a2": 2, "b1": 3, "total": 20},
-    "pharmacology": {"a1": 28, "a2": 4, "b1": 6, "total": 38},
+    "anatomy": {"a1": 16, "a2": 2, "b1": 3, "total": 21},
+    "physiology": {"a1": 19, "a2": 3, "b1": 4, "total": 26},
+    "biochem": {"a1": 13, "a2": 2, "b1": 3, "total": 18},
+    "immunology": {"a1": 18, "a2": 1, "b1": 4, "total": 23},
+    "microbiology": {"a1": 16, "a2": 3, "b1": 3, "total": 22},
+    "pathology": {"a1": 20, "a2": 3, "b1": 4, "total": 27},
+    "pathophysiology": {"a1": 18, "a2": 2, "b1": 3, "total": 23},
+    "pharmacology": {"a1": 30, "a2": 4, "b1": 6, "total": 40},
 }
 
 
@@ -215,11 +215,22 @@ def chapter_for_page(chapters, page):
     return None
 
 
-def split_exam_prefix(source):
+def parse_exam_prefix(source):
+    """Return exam metadata and the remaining textbook part of a source string."""
     m = re.match(r"^(\d{4})年执业医师真题（考生回忆版）·", source)
     if m:
-        return m.group(1), source[m.end():]
-    return None, source
+        year = m.group(1)
+        return {"year": year, "label": f"{year}年真题（回忆版）", "originNo": None, "textbook": source[m.end():]}
+    m = re.match(r"^(\d{4})年河北医科大学(\d{4})级一阶段原题（第(\d+)题）·", source)
+    if m:
+        year, grade, no = m.group(1), m.group(2), int(m.group(3))
+        return {"year": year, "label": f"{year}年河北医科大学{grade}级一阶段原题", "originNo": no, "textbook": source[m.end():]}
+    return {"year": None, "label": "", "originNo": None, "textbook": source}
+
+
+def split_exam_prefix(source):
+    parsed = parse_exam_prefix(source)
+    return parsed["year"], parsed["textbook"]
 
 
 def parse_source(source, chapters, label):
@@ -321,14 +332,15 @@ def parse_subject(path, key, name, textbook):
         if chap["key"] != src_chap["key"]:
             raise ValueError(f"题目 {qid} 章节 {chap['label']} 与来源所在章节 {src_chap['label']} 不一致")
         used_labels.add(chap["label"])
-        exam_year, _ = split_exam_prefix(source)
+        exam_info = parse_exam_prefix(source)
         questions.append({
             "id": qid, "subject": name, "subjectKey": key, "chapter": chap["label"], "chapterKey": chap["key"],
             "type": qtype, "stem": stem, "options": [a, b, c, d, e],
             "answer": "ABCDE".index(answer), "explanation": explanation,
             "pointId": point_id, "source": source,
-            "examYear": exam_year,
-            "examLabel": f"{exam_year}年真题（回忆版）" if exam_year else "",
+            "examYear": exam_info["year"],
+            "examLabel": exam_info["label"],
+            "originNo": exam_info["originNo"],
         })
 
     # B1 共用选项组：组内共用 A-E 选项，但每个小题可有独立答案、考点与解析
@@ -363,15 +375,16 @@ def parse_subject(path, key, name, textbook):
         used_labels.add(chap["label"])
         g = groups[gid]
         g["questionIds"].append(qid)
-        exam_year, _ = split_exam_prefix(source)
+        exam_info = parse_exam_prefix(source)
         questions.append({
             "id": qid, "subject": name, "subjectKey": key, "chapter": chap["label"], "chapterKey": chap["key"],
             "type": "B1", "stem": stem, "options": list(g["options"]),
             "answer": "ABCDE".index(answer), "explanation": explanation,
             "pointId": point_id, "source": source,
             "groupId": gid, "groupTitle": g["title"],
-            "examYear": exam_year,
-            "examLabel": f"{exam_year}年真题（回忆版）" if exam_year else "",
+            "examYear": exam_info["year"],
+            "examLabel": exam_info["label"],
+            "originNo": exam_info["originNo"],
         })
 
     for gid, g in groups.items():
@@ -444,7 +457,7 @@ def main():
             if not re.match(r"^人卫版《.+》第(?:10|8)版·.+·p\d+$", p["source"]):
                 raise ValueError(f"考点 {p['id']} 来源未标注教材版次/章节/印刷页：{p['source']}")
         for q in subj["questions"]:
-            if not re.match(r"^(?:\d{4}年执业医师真题（考生回忆版）·)?人卫版《.+》第(?:10|8)版·.+·p\d+$", q["source"]):
+            if not re.match(r"^(?:(?:\d{4}年执业医师真题（考生回忆版）|\d{4}年河北医科大学\d{4}级一阶段原题（第\d+题）)·)?人卫版《.+》第(?:10|8)版·.+·p\d+$", q["source"]):
                 raise ValueError(f"题目 {q['id']} 来源未标注教材版次/章节/印刷页：{q['source']}")
             try:
                 len(set(q["options"])) == 5
@@ -492,10 +505,10 @@ def main():
             raise ValueError(f"题目题干重复：{seen_stems[norm]} 与 {q['id']}：{q['stem']}")
         seen_stems[norm] = q["id"]
 
-    # 防止“正确项明显最长”的应试线索：统计并阻断 ≥6 字的差距（B1 为整组共用选项，不适用该线索检测）
+    # 防止“正确项明显最长”的应试线索：统计并阻断 ≥6 字的差距（B1 为整组共用选项，原卷真题保持原文，均不适用该线索检测）
     cue6 = []
     for q in all_q:
-        if q["type"] == "B1":
+        if q["type"] == "B1" or q.get("originNo"):
             continue
         ans_len = stripped_len(q["options"][q["answer"]])
         other_max = max(stripped_len(o) for i, o in enumerate(q["options"]) if i != q["answer"])
@@ -546,7 +559,7 @@ def main():
                 "subjectJitter": 2,
                 "b1SoftLimit": 4,
                 "subjects": EXAM_BLUEPRINT,
-                "note": "学科总量按模拟卷权重 2/3 与补充学科比例 1/3 加权配平；每次组卷各科 A1 可在基准配额上 ±2 题小幅浮动。B1 以完整共用选项组抽取，单科 B1 可在基准配额 ±4 题内浮动，同科 A1 反向补差保持学科总题量不变；全卷 8 科联合配平，A1 150 题、A2 20 题、B1 30 题与总题数 200 题不变。",
+                "note": "分科与题型配额完全对齐 2026 年河北医科大学 2024 级临床医学类第一阶段考试原卷：解剖 21（A1 16/A2 2/B1 3）、生理 26（19/3/4）、生化 18（13/2/3）、免疫 23（18/1/4）、微生物 22（16/3/3）、病理 27（20/3/4）、病理生理 23（18/2/3）、药理 40（30/4/6）。每次组卷各科 A1 可在基准配额上 ±2 题小幅浮动；B1 以完整共用选项组抽取，单科 B1 可在基准配额 ±4 题内浮动，同科 A1 反向补差保持学科总题量不变；全卷 8 科联合配平，A1 150 题、A2 20 题、B1 30 题与总题数 200 题不变。",
             },
             "scopeNote": "考纲范围：药理抗菌药物章节（第三十九至四十八章）不考并已删除；病理生理学已补充第十七章肝功能不全、第十八章肾功能不全，第十九至二十章（脑功能不全及多器官功能障碍）不考；不补充局部解剖学内容。",
             "textbookEditions": [
@@ -554,7 +567,7 @@ def main():
                 "《病理学》第10版", "《医学免疫学》第8版", "《医学微生物学》第10版",
                 "《药理学》第10版", "《病理生理学》第10版",
             ],
-            "disclaimer": "内容以人卫版 8 本教材（《系统解剖学》《生理学》《生物化学与分子生物学》《病理学》《药理学》《病理生理学》《医学微生物学》第10版，《医学免疫学》第8版）为依据，逐条对照教材正文核对并标注章节与印刷页码；考点按教材章节体系精选高频与常考内容，不是官方考试大纲的穷尽清单；题目以原创 A1/A2/B1 练习为主（B1 为共用选项配伍题），含部分标注年份的执业医师考试考生回忆版真题（非官方原卷）；仅供复习参考，临床决策请以最新指南和教材为准。",
+            "disclaimer": "内容以人卫版 8 本教材（《系统解剖学》《生理学》《生物化学与分子生物学》《病理学》《药理学》《病理生理学》《医学微生物学》第10版，《医学免疫学》第8版）为依据，逐条对照教材正文核对并标注章节与印刷页码；题库含 2026 年河北医科大学 2024 级临床医学类第一阶段考试全部 200 道原题（按人卫版教材逐题核定答案与解析，原题题干和选项保持原样、个别原卷瑕疵在解析中注明），并配套原创 A1/A2/B1 练习及标注年份的执业医师考试考生回忆版真题（非官方原卷）；仅供复习参考，临床决策请以最新指南和教材为准。",
         },
         "subjects": [{
             "key": s["key"], "name": s["name"], "textbook": s["textbook"],
@@ -608,6 +621,8 @@ def main():
         "a2Share": round(a2_total / len(all_q) * 100, 1), "mnemonics": mnemonic_count,
         "optionCueUniqueLong": distinct_long, "optionCueGap6": 0,
         "sourcePages": len(all_p) + len(all_q),
+        "origin2026Questions": sum(1 for q in all_q if q.get("originNo")),
+        "origin2026Numbers": sorted(q["originNo"] for q in all_q if q.get("originNo")) == list(range(1, 201)),
         "examBlueprint": {k: content["meta"]["examBlueprint"][k] for k in ("total", "a1", "a2", "b1", "durationMin", "pointsPerQuestion", "totalScore")},
         "metadata": {
             "chapterKeySource": "data/chapters.json（按人卫教材目录逐章页码范围校验）",
